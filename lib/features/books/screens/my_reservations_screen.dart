@@ -351,14 +351,14 @@ class _ReservationCard extends StatelessWidget {
               Expanded(
                 child: TextButton.icon(
                   onPressed: () => _confirmCancel(context),
-                  icon: const Icon(
-                    Icons.delete_outline,
+                  icon: Icon(
+                    expired ? Icons.delete_sweep_outlined : Icons.delete_outline,
                     color: AppColors.error,
                     size: 18,
                   ),
-                  label: const Text(
-                    'إلغاء الحجز',
-                    style: TextStyle(color: AppColors.error),
+                  label: Text(
+                    expired ? 'إزالة من السجل' : 'إلغاء الحجز',
+                    style: const TextStyle(color: AppColors.error),
                   ),
                 ),
               ),
@@ -389,9 +389,15 @@ class _ReservationCard extends StatelessWidget {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('إلغاء الحجز'),
+        title: Text(
+          book != null && reservation.isExpired(now)
+              ? 'إزالة من السجل'
+              : 'إلغاء الحجز',
+        ),
         content: Text(
-          'هل أنت متأكد من إلغاء حجز «${book?.title ?? 'الكتاب'}»؟',
+          book != null && reservation.isExpired(now)
+              ? 'هيتم حذف الحجز المنتهي من قائمة حجوزاتك.'
+              : 'هل أنت متأكد من إلغاء حجز «${book?.title ?? 'الكتاب'}»؟',
         ),
         actions: <Widget>[
           TextButton(
@@ -400,9 +406,9 @@ class _ReservationCard extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'إلغاء الحجز',
-              style: TextStyle(color: AppColors.error),
+            child: Text(
+              reservation.isExpired(now) ? 'إزالة' : 'إلغاء الحجز',
+              style: const TextStyle(color: AppColors.error),
             ),
           ),
         ],

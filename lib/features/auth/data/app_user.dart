@@ -16,19 +16,11 @@ class AppUser {
     return trimmed.split(' ').first;
   }
 
+  /// أول حرف من الاسم، عشان يتحط في دايرة الصورة الشخصية.
   String get initials {
-    final List<String> parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((String part) => part.isNotEmpty)
-        .toList();
-
-    if (parts.isEmpty) return '؟';
-
-    String firstChar(String value) => value.substring(0, 1);
-
-    if (parts.length == 1) return firstChar(parts.first);
-    return '${firstChar(parts.first)}${firstChar(parts[1])}';
+    final String trimmed = name.trim();
+    if (trimmed.isEmpty) return '؟';
+    return trimmed.substring(0, 1);
   }
 
   AppUser copyWith({String? name, String? email}) {
