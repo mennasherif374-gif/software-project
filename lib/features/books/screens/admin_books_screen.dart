@@ -57,179 +57,42 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
     }).toList();
   }
 
-  void showBookDialog({int? index}) {
+  Future<void> showBookDialog({int? index}) async {
     final isEditing = index != null;
-    final book = isEditing ? books[index] : null;
 
-    final titleController =
-    TextEditingController(text: book?['title'] ?? '');
-    final authorController =
-    TextEditingController(text: book?['author'] ?? '');
-    final publisherController =
-    TextEditingController(text: book?['publisher'] ?? '');
-    final categoryController =
-    TextEditingController(text: book?['category'] ?? '');
-    final priceController =
-    TextEditingController(text: book?['price']?.toString() ?? '');
-
-    bool available = book?['available'] ?? true;
-    final formKey = GlobalKey<FormState>();
-
-    showDialog(
+    final result = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(
-                isEditing ? 'تعديل بيانات الكتاب' : 'إضافة كتاب جديد',
-                textAlign: TextAlign.right,
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              content: SizedBox(
-                width: 420,
-                child: SingleChildScrollView(
-                  child: Form(
-                    key: formKey,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildInput(titleController, 'اسم الكتاب'),
-                        _buildInput(authorController, 'اسم المؤلف'),
-                        _buildInput(publisherController, 'دار النشر'),
-                        _buildInput(categoryController, 'التصنيف'),
-                        _buildInput(
-                          priceController,
-                          'السعر بالجنيه',
-                          isNumber: true,
-                        ),
-                        const SizedBox(height: 12),
-                        DropdownButtonFormField<bool>(
-                          value: available,
-                          decoration: const InputDecoration(
-                            labelText: 'حالة الكتاب',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: true,
-                              child: Text('متاح'),
-                            ),
-                            DropdownMenuItem(
-                              value: false,
-                              child: Text('غير متاح'),
-                            ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) {
-                              setDialogState(() {
-                                available = value;
-                              });
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('إلغاء'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () {
-                    if (!formKey.currentState!.validate()) return;
-
-                    final newBook = {
-                      'title': titleController.text.trim(),
-                      'author': authorController.text.trim(),
-                      'publisher': publisherController.text.trim(),
-                      'category': categoryController.text.trim(),
-                      'price': int.parse(priceController.text.trim()),
-                      'available': available,
-                    };
-
-                    setState(() {
-                      if (isEditing) {
-                        books[index] = newBook;
-                      } else {
-                        books.add(newBook);
-                      }
-                    });
-
-                    Navigator.pop(dialogContext);
-
-                    ScaffoldMessenger.of(this.context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          isEditing
-                              ? 'تم تعديل بيانات الكتاب'
-                              : 'تمت إضافة الكتاب بنجاح',
-                          textAlign: TextAlign.center,
-                        ),
-                        backgroundColor: AppColors.primary,
-                      ),
-                    );
-                  },
-                  child: Text(isEditing ? 'حفظ التعديلات' : 'إضافة'),
-                ),
-              ],
-            );
-          },
+        return _BookFormDialog(
+          book: isEditing ? books[index] : null,
         );
       },
-    ).then((_) {
-      titleController.dispose();
-      authorController.dispose();
-      publisherController.dispose();
-      categoryController.dispose();
-      priceController.dispose();
+    );
+
+    if (!mounted || result == null) return;
+
+    setState(() {
+      if (isEditing) {
+        books[index] = result;
+      } else {
+        books.add(result);
+      }
     });
-  }
 
-  Widget _buildInput(
-      TextEditingController controller,
-      String label, {
-        bool isNumber = false,
-      }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: controller,
-        textAlign: TextAlign.right,
-        keyboardType:
-        isNumber ? TextInputType.number : TextInputType.text,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isEditing
+              ? 'تم تعديل بيانات الكتاب'
+              : 'تمت إضافة الكتاب بنجاح',
+          textAlign: TextAlign.center,
         ),
-        validator: (value) {
-          if (value == null || value.trim().isEmpty) {
-            return 'هذا الحقل مطلوب';
-          }
-
-          if (isNumber && int.tryParse(value.trim()) == null) {
-            return 'أدخلي سعرًا صحيحًا';
-          }
-
-          if (isNumber && int.parse(value.trim()) < 0) {
-            return 'السعر لا يمكن أن يكون سالبًا';
-          }
-
-          return null;
-        },
+        backgroundColor: AppColors.primary,
       ),
     );
   }
+
+
 
   void deleteBook(int index) {
     showDialog(
@@ -250,7 +113,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
 
               Navigator.pop(dialogContext);
 
-              ScaffoldMessenger.of(this.context).showSnackBar(
+              ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text(
                     'تم حذف الكتاب بنجاح',
@@ -265,6 +128,46 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderTitles() {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'إدارة الكتب',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: AppColors.primary,
+          ),
+        ),
+        SizedBox(height: 6),
+        Text(
+          'إضافة الكتب وتعديل بياناتها ومتابعة توافرها',
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.grey,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAddButton() {
+    return ElevatedButton.icon(
+      onPressed: () => showBookDialog(),
+      icon: const Icon(Icons.add),
+      label: const Text('إضافة كتاب'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 15,
+        ),
       ),
     );
   }
@@ -306,52 +209,26 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Flex(
-                  direction: isSmall ? Axis.vertical : Axis.horizontal,
-                  crossAxisAlignment: isSmall
-                      ? CrossAxisAlignment.start
-                      : CrossAxisAlignment.center,
-                  children: [
-                    const Expanded(
-                      flex: 3,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'إدارة الكتب',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          SizedBox(height: 6),
-                          Text(
-                            'إضافة الكتب وتعديل بياناتها ومتابعة توافرها',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.grey,
-                            ),
-                          ),
-                        ],
+                if (isSmall)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeaderTitles(),
+                      const SizedBox(height: 14),
+                      _buildAddButton(),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: _buildHeaderTitles(),
                       ),
-                    ),
-                    if (isSmall) const SizedBox(height: 14),
-                    ElevatedButton.icon(
-                      onPressed: () => showBookDialog(),
-                      icon: const Icon(Icons.add),
-                      label: const Text('إضافة كتاب'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 15,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                      _buildAddButton(),
+                    ],
+                  ),
+
 
                 const SizedBox(height: 22),
 
@@ -517,6 +394,182 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+class _BookFormDialog extends StatefulWidget {
+  const _BookFormDialog({this.book});
+
+  final Map<String, dynamic>? book;
+
+  @override
+  State<_BookFormDialog> createState() => _BookFormDialogState();
+}
+
+class _BookFormDialogState extends State<_BookFormDialog> {
+  final formKey = GlobalKey<FormState>();
+
+  late final TextEditingController titleController;
+  late final TextEditingController authorController;
+  late final TextEditingController publisherController;
+  late final TextEditingController categoryController;
+  late final TextEditingController priceController;
+
+  late bool available;
+
+  bool get isEditing => widget.book != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final book = widget.book;
+
+    titleController =
+        TextEditingController(text: book?['title'] ?? '');
+    authorController =
+        TextEditingController(text: book?['author'] ?? '');
+    publisherController =
+        TextEditingController(text: book?['publisher'] ?? '');
+    categoryController =
+        TextEditingController(text: book?['category'] ?? '');
+    priceController = TextEditingController(
+      text: book?['price']?.toString() ?? '',
+    );
+    available = book?['available'] as bool? ?? true;
+  }
+
+  @override
+  void dispose() {
+    titleController.dispose();
+    authorController.dispose();
+    publisherController.dispose();
+    categoryController.dispose();
+    priceController.dispose();
+    super.dispose();
+  }
+
+  void submit() {
+    if (!formKey.currentState!.validate()) return;
+
+    Navigator.pop(context, <String, dynamic>{
+      'title': titleController.text.trim(),
+      'author': authorController.text.trim(),
+      'publisher': publisherController.text.trim(),
+      'category': categoryController.text.trim(),
+      'price': int.parse(priceController.text.trim()),
+      'available': available,
+    });
+  }
+
+  Widget buildInput(
+      TextEditingController controller,
+      String label, {
+        bool isNumber = false,
+      }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: controller,
+        textAlign: TextAlign.right,
+        keyboardType:
+        isNumber ? TextInputType.number : TextInputType.text,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+        validator: (value) {
+          if (value == null || value.trim().isEmpty) {
+            return 'هذا الحقل مطلوب';
+          }
+
+          if (isNumber && int.tryParse(value.trim()) == null) {
+            return 'أدخلي سعرًا صحيحًا';
+          }
+
+          if (isNumber && int.parse(value.trim()) < 0) {
+            return 'السعر لا يمكن أن يكون سالبًا';
+          }
+
+          return null;
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        isEditing ? 'تعديل بيانات الكتاب' : 'إضافة كتاب جديد',
+        textAlign: TextAlign.right,
+        style: const TextStyle(
+          color: AppColors.primary,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                buildInput(titleController, 'اسم الكتاب'),
+                buildInput(authorController, 'اسم المؤلف'),
+                buildInput(publisherController, 'دار النشر'),
+                buildInput(categoryController, 'التصنيف'),
+                buildInput(
+                  priceController,
+                  'السعر بالجنيه',
+                  isNumber: true,
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<bool>(
+                  initialValue: available,
+                  decoration: const InputDecoration(
+                    labelText: 'حالة الكتاب',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: true,
+                      child: Text('متاح'),
+                    ),
+                    DropdownMenuItem(
+                      value: false,
+                      child: Text('غير متاح'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() {
+                        available = value;
+                      });
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('إلغاء'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: submit,
+          child: Text(isEditing ? 'حفظ التعديلات' : 'إضافة'),
+        ),
+      ],
     );
   }
 }

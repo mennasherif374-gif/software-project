@@ -24,6 +24,11 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
 
   bool isEditing = false;
 
+  // القيم المحفوظة، بنرجعلها لما المستخدم يلغي التعديل
+  String savedName = 'مدير النظام';
+  String savedEmail = 'admin@daleel.com';
+  String savedPhone = '01000000000';
+
   @override
   void dispose() {
     nameController.dispose();
@@ -36,6 +41,9 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
+      savedName = nameController.text;
+      savedEmail = emailController.text;
+      savedPhone = phoneController.text;
       isEditing = false;
     });
 
@@ -237,6 +245,17 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                                 TextButton.icon(
                                   onPressed: () {
                                     setState(() {
+                                      if (isEditing) {
+                                        // إلغاء التعديل: رجّع القيم المحفوظة
+                                        nameController.text = savedName;
+                                        emailController.text = savedEmail;
+                                        phoneController.text = savedPhone;
+                                      } else {
+                                        savedName = nameController.text;
+                                        savedEmail = emailController.text;
+                                        savedPhone = phoneController.text;
+                                      }
+
                                       isEditing = !isEditing;
                                     });
                                   },

@@ -74,219 +74,42 @@ class _AdminPublishersScreenState
   int get inactiveCount =>
       publishers.where((p) => p['status'] == 'غير نشط').length;
 
-  void showPublisherDialog({int? index}) {
+  Future<void> showPublisherDialog({int? index}) async {
     final isEditing = index != null;
-    final publisher =
-    isEditing ? publishers[index] : <String, dynamic>{};
 
-    final nameController =
-    TextEditingController(text: publisher['name'] ?? '');
-    final managerController =
-    TextEditingController(text: publisher['manager'] ?? '');
-    final emailController =
-    TextEditingController(text: publisher['email'] ?? '');
-    final phoneController =
-    TextEditingController(text: publisher['phone'] ?? '');
-    final booksController = TextEditingController(
-      text: isEditing ? publisher['books'].toString() : '0',
-    );
-
-    final formKey = GlobalKey<FormState>();
-
-    bool isActive =
-    isEditing ? publisher['status'] == 'نشط' : true;
-
-    showDialog(
+    final result = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return Directionality(
-              textDirection: TextDirection.rtl,
-              child: AlertDialog(
-                title: Text(
-                  isEditing
-                      ? 'تعديل بيانات الناشر'
-                      : 'إضافة ناشر جديد',
-                  style: const TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                content: SizedBox(
-                  width: 420,
-                  child: SingleChildScrollView(
-                    child: Form(
-                      key: formKey,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          buildDialogField(
-                            nameController,
-                            'اسم دار النشر',
-                            Icons.business,
-                          ),
-                          buildDialogField(
-                            managerController,
-                            'اسم المسؤول',
-                            Icons.person,
-                          ),
-                          buildDialogField(
-                            emailController,
-                            'البريد الإلكتروني',
-                            Icons.email,
-                            isEmail: true,
-                          ),
-                          buildDialogField(
-                            phoneController,
-                            'رقم الهاتف',
-                            Icons.phone,
-                          ),
-                          buildDialogField(
-                            booksController,
-                            'عدد الكتب',
-                            Icons.menu_book,
-                            isNumber: true,
-                          ),
-                          const SizedBox(height: 12),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('حالة الناشر'),
-                            subtitle: Text(
-                              isActive ? 'نشط' : 'غير نشط',
-                            ),
-                            value: isActive,
-                            activeTrackColor: AppColors.primary,
-                            onChanged: (value) {
-                              setDialogState(() {
-                                isActive = value;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () =>
-                        Navigator.pop(dialogContext),
-                    child: const Text('إلغاء'),
-                  ),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: () {
-                      if (!formKey.currentState!.validate()) {
-                        return;
-                      }
-
-                      final newPublisher = <String, dynamic>{
-                        'name': nameController.text.trim(),
-                        'manager': managerController.text.trim(),
-                        'email': emailController.text.trim(),
-                        'phone': phoneController.text.trim(),
-                        'books': int.parse(
-                          booksController.text.trim(),
-                        ),
-                        'status': isActive ? 'نشط' : 'غير نشط',
-                      };
-
-                      setState(() {
-                        if (isEditing) {
-                          publishers[index] = newPublisher;
-                        } else {
-                          publishers.add(newPublisher);
-                        }
-                      });
-
-                      Navigator.pop(dialogContext);
-
-                      ScaffoldMessenger.of(this.context)
-                          .showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            isEditing
-                                ? 'تم تعديل بيانات الناشر'
-                                : 'تمت إضافة الناشر بنجاح',
-                            textAlign: TextAlign.center,
-                          ),
-                          backgroundColor: AppColors.primary,
-                        ),
-                      );
-                    },
-                    child: Text(
-                      isEditing ? 'حفظ التعديلات' : 'إضافة',
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
+        return _PublisherFormDialog(
+          publisher: isEditing ? publishers[index] : null,
         );
       },
-    ).then((_) {
-      nameController.dispose();
-      managerController.dispose();
-      emailController.dispose();
-      phoneController.dispose();
-      booksController.dispose();
+    );
+
+    if (!mounted || result == null) return;
+
+    setState(() {
+      if (isEditing) {
+        publishers[index] = result;
+      } else {
+        publishers.add(result);
+      }
     });
-  }
 
-  Widget buildDialogField(
-      TextEditingController controller,
-      String label,
-      IconData icon, {
-        bool isNumber = false,
-        bool isEmail = false,
-      }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: controller,
-        textAlign: TextAlign.right,
-        keyboardType: isNumber
-            ? TextInputType.number
-            : isEmail
-            ? TextInputType.emailAddress
-            : TextInputType.text,
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: Icon(icon),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isEditing
+              ? 'تم تعديل بيانات الناشر'
+              : 'تمت إضافة الناشر بنجاح',
+          textAlign: TextAlign.center,
         ),
-        validator: (value) {
-          final text = value?.trim() ?? '';
-
-          if (text.isEmpty) {
-            return 'هذا الحقل مطلوب';
-          }
-
-          if (isEmail &&
-              !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                  .hasMatch(text)) {
-            return 'أدخل بريدًا إلكترونيًا صحيحًا';
-          }
-
-          if (isNumber) {
-            final number = int.tryParse(text);
-
-            if (number == null || number < 0) {
-              return 'أدخل عددًا صحيحًا غير سالب';
-            }
-          }
-
-          return null;
-        },
+        backgroundColor: AppColors.primary,
       ),
     );
   }
+
+
 
   Future<void> deletePublisher(int index) async {
     final confirmed = await showDialog<bool>(
@@ -326,6 +149,46 @@ class _AdminPublishersScreenState
         content: Text(
           'تم حذف الناشر بنجاح',
           textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderTitles() {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'إدارة الناشرين',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: AppColors.primary,
+          ),
+        ),
+        SizedBox(height: 6),
+        Text(
+          'إدارة دور النشر وبيانات التواصل',
+          style: TextStyle(
+            fontSize: 14,
+            color: AppColors.grey,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAddButton() {
+    return ElevatedButton.icon(
+      onPressed: () => showPublisherDialog(),
+      icon: const Icon(Icons.add),
+      label: const Text('إضافة ناشر'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 15,
         ),
       ),
     );
@@ -508,69 +371,40 @@ class _AdminPublishersScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Flex(
-                  direction: width < 650
-                      ? Axis.vertical
-                      : Axis.horizontal,
-                  crossAxisAlignment: width < 650
-                      ? CrossAxisAlignment.start
-                      : CrossAxisAlignment.center,
-                  children: [
-                    const Expanded(
-                      flex: 3,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'إدارة الناشرين',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          SizedBox(height: 6),
-                          Text(
-                            'إدارة دور النشر وبيانات التواصل',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppColors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (width < 650)
+                if (width < 650)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeaderTitles(),
                       const SizedBox(height: 14),
-                    ElevatedButton.icon(
-                      onPressed: () => showPublisherDialog(),
-                      icon: const Icon(Icons.add),
-                      label: const Text('إضافة ناشر'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 15,
-                        ),
+                      _buildAddButton(),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: _buildHeaderTitles(),
                       ),
-                    ),
-                  ],
-                ),
+                      _buildAddButton(),
+                    ],
+                  ),
+
 
                 const SizedBox(height: 22),
 
-                GridView.count(
-                  crossAxisCount: columns,
+                GridView(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 14,
-                  childAspectRatio: columns == 1
-                      ? 4.2
-                      : columns == 2
-                      ? 2.5
-                      : 2.2,
+                  gridDelegate:
+                      SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    crossAxisSpacing: 14,
+                    mainAxisSpacing: 14,
+                    childAspectRatio: columns == 2 ? 2.5 : 2.2,
+                    mainAxisExtent: columns == 1 ? 96 : null,
+                  ),
                   children: [
                     buildStatCard(
                       'إجمالي الناشرين',
@@ -638,6 +472,216 @@ class _AdminPublishersScreenState
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _PublisherFormDialog extends StatefulWidget {
+  const _PublisherFormDialog({this.publisher});
+
+  final Map<String, dynamic>? publisher;
+
+  @override
+  State<_PublisherFormDialog> createState() =>
+      _PublisherFormDialogState();
+}
+
+class _PublisherFormDialogState
+    extends State<_PublisherFormDialog> {
+  final formKey = GlobalKey<FormState>();
+
+  late final TextEditingController nameController;
+  late final TextEditingController managerController;
+  late final TextEditingController emailController;
+  late final TextEditingController phoneController;
+  late final TextEditingController booksController;
+
+  late bool isActive;
+
+  bool get isEditing => widget.publisher != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final publisher = widget.publisher;
+
+    nameController =
+        TextEditingController(text: publisher?['name'] ?? '');
+    managerController = TextEditingController(
+      text: publisher?['manager'] ?? '',
+    );
+    emailController =
+        TextEditingController(text: publisher?['email'] ?? '');
+    phoneController =
+        TextEditingController(text: publisher?['phone'] ?? '');
+    booksController = TextEditingController(
+      text: isEditing ? publisher!['books'].toString() : '0',
+    );
+    isActive =
+        isEditing ? publisher!['status'] == 'نشط' : true;
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    managerController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    booksController.dispose();
+    super.dispose();
+  }
+
+  void submit() {
+    if (!formKey.currentState!.validate()) return;
+
+    Navigator.pop(context, <String, dynamic>{
+      'name': nameController.text.trim(),
+      'manager': managerController.text.trim(),
+      'email': emailController.text.trim(),
+      'phone': phoneController.text.trim(),
+      'books': int.parse(booksController.text.trim()),
+      'status': isActive ? 'نشط' : 'غير نشط',
+    });
+  }
+
+  Widget buildDialogField(
+      TextEditingController controller,
+      String label,
+      IconData icon, {
+        bool isNumber = false,
+        bool isEmail = false,
+      }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: controller,
+        textAlign: TextAlign.right,
+        keyboardType: isNumber
+            ? TextInputType.number
+            : isEmail
+            ? TextInputType.emailAddress
+            : TextInputType.text,
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: Icon(icon),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        validator: (value) {
+          final text = value?.trim() ?? '';
+
+          if (text.isEmpty) {
+            return 'هذا الحقل مطلوب';
+          }
+
+          if (isEmail &&
+              !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                  .hasMatch(text)) {
+            return 'أدخل بريدًا إلكترونيًا صحيحًا';
+          }
+
+          if (isNumber) {
+            final number = int.tryParse(text);
+
+            if (number == null || number < 0) {
+              return 'أدخل عددًا صحيحًا غير سالب';
+            }
+          }
+
+          return null;
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: Text(
+          isEditing
+              ? 'تعديل بيانات الناشر'
+              : 'إضافة ناشر جديد',
+          style: const TextStyle(
+            color: AppColors.primary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  buildDialogField(
+                    nameController,
+                    'اسم دار النشر',
+                    Icons.business,
+                  ),
+                  buildDialogField(
+                    managerController,
+                    'اسم المسؤول',
+                    Icons.person,
+                  ),
+                  buildDialogField(
+                    emailController,
+                    'البريد الإلكتروني',
+                    Icons.email,
+                    isEmail: true,
+                  ),
+                  buildDialogField(
+                    phoneController,
+                    'رقم الهاتف',
+                    Icons.phone,
+                  ),
+                  buildDialogField(
+                    booksController,
+                    'عدد الكتب',
+                    Icons.menu_book,
+                    isNumber: true,
+                  ),
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('حالة الناشر'),
+                    subtitle: Text(
+                      isActive ? 'نشط' : 'غير نشط',
+                    ),
+                    value: isActive,
+                    activeTrackColor: AppColors.primary,
+                    onChanged: (value) {
+                      setState(() {
+                        isActive = value;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: submit,
+            child: Text(
+              isEditing ? 'حفظ التعديلات' : 'إضافة',
+            ),
+          ),
+        ],
       ),
     );
   }

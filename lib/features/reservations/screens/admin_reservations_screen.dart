@@ -325,17 +325,17 @@ class _AdminReservationsScreenState
 
                 const SizedBox(height: 20),
 
-                GridView.count(
-                  crossAxisCount: columns,
+                GridView(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 14,
-                  childAspectRatio: columns == 1
-                      ? 4.2
-                      : columns == 2
-                      ? 2.5
-                      : 2.2,
+                  gridDelegate:
+                      SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    crossAxisSpacing: 14,
+                    mainAxisSpacing: 14,
+                    childAspectRatio: columns == 2 ? 2.5 : 2.2,
+                    mainAxisExtent: columns == 1 ? 96 : null,
+                  ),
                   children: [
                     buildStatCard(
                       'الحجوزات النشطة',

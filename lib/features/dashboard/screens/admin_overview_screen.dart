@@ -42,13 +42,17 @@ class AdminOverviewScreen extends StatelessWidget {
                   ? 2
                   : 1;
 
-              return GridView.count(
-                crossAxisCount: columns,
+              return GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 18,
-                mainAxisSpacing: 18,
-                childAspectRatio: columns == 1 ? 3.2 : 1.6,
+                gridDelegate:
+                    SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  crossAxisSpacing: 18,
+                  mainAxisSpacing: 18,
+                  childAspectRatio: 1.6,
+                  mainAxisExtent: columns == 1 ? 132 : null,
+                ),
                 children: const [
                   _StatCard(
                     title: 'إجمالي الكتب',
