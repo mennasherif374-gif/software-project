@@ -165,7 +165,7 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
               const SizedBox(height: 24),
               _buildField(
-                title: 'الاسم بالكامل',
+                title: 'الاسم الكامل',
                 hint: 'أدخل اسمك',
                 controller: nameController,
                 icon: Icons.person_outline,

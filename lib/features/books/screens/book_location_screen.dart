@@ -121,7 +121,7 @@ class BookLocationScreen extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             const Text(
-              'القاعة اللي فيها الكتاب ملوّنة، وباقي القاعات رمادية.',
+              'القاعة التي يوجد بها الكتاب ملوّنة، وباقي القاعات رمادية.',
               style: TextStyle(fontSize: 12, color: AppColors.grey),
             ),
             const SizedBox(height: 12),

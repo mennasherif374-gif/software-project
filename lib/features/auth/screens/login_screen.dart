@@ -115,7 +115,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'سجّل دخولك واكتشف عالم من الكتب',
+                'سجّل دخولك واكتشف عالمًا من الكتب',
                 style: TextStyle(fontSize: 14, color: AppColors.grey),
               ),
               const SizedBox(height: 28),

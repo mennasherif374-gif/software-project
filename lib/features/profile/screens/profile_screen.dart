@@ -74,7 +74,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        user?.email ?? 'مش مسجل دخول',
+                        user?.email ?? 'غير مسجل الدخول',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 12.5,
@@ -242,7 +242,7 @@ class ProfileScreen extends StatelessWidget {
       builder: (BuildContext dialogContext) => AlertDialog(
         title: const Text('تسجيل الخروج'),
         content: const Text(
-          'هتحتاج تسجل دخول تاني عشان تشوف حجوزاتك. الحجوزات نفسها محفوظة.',
+          'ستحتاج إلى تسجيل الدخول مرة أخرى لعرض حجوزاتك. الحجوزات نفسها محفوظة.',
         ),
         actions: <Widget>[
           TextButton(

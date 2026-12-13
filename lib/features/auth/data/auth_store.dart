@@ -95,7 +95,7 @@ class AuthStore extends ChangeNotifier {
 
     if (_accounts.containsKey(normalizedEmail)) {
       return const SignUpOutcome.failure(
-        'فيه حساب بالفعل بالبريد الإلكتروني ده',
+        'يوجد حساب بالفعل بهذا البريد الإلكتروني',
       );
     }
 
@@ -116,11 +116,11 @@ class AuthStore extends ChangeNotifier {
     final _PendingSignUp? pending = _pending;
 
     if (pending == null) {
-      return 'مفيش عملية تسجيل جارية. ابدأ التسجيل من الأول.';
+      return 'لا توجد عملية تسجيل جارية. ابدأ التسجيل من جديد.';
     }
 
     if (code != pending.code) {
-      return 'كود التحقق غير صحيح';
+      return 'رمز التحقق غير صحيح';
     }
 
     final _Account account = _Account(
@@ -161,7 +161,7 @@ class AuthStore extends ChangeNotifier {
     final _Account? account = _accounts[normalizedEmail];
 
     if (account == null) {
-      return 'مفيش حساب بالبريد الإلكتروني ده. تقدر تعمل حساب جديد.';
+      return 'لا يوجد حساب بهذا البريد الإلكتروني. يمكنك إنشاء حساب جديد.';
     }
 
     if (_hash(password, account.salt) != account.passwordHash) {
@@ -187,7 +187,7 @@ class AuthStore extends ChangeNotifier {
     required String email,
   }) async {
     final AppUser? user = _currentUser;
-    if (user == null) return 'مفيش مستخدم مسجل الدخول';
+    if (user == null) return 'لا يوجد مستخدم مسجل الدخول';
 
     final String normalizedEmail = email.trim().toLowerCase();
     final _Account? account = _accounts[user.email];
@@ -196,7 +196,7 @@ class AuthStore extends ChangeNotifier {
 
     if (normalizedEmail != user.email &&
         _accounts.containsKey(normalizedEmail)) {
-      return 'البريد الإلكتروني ده مستخدم في حساب تاني';
+      return 'هذا البريد الإلكتروني مستخدم في حساب آخر';
     }
 
     final _Account updated = account.copyWith(
@@ -235,9 +235,9 @@ class AuthStore extends ChangeNotifier {
     final String normalizedEmail = email.trim().toLowerCase();
     final _Account? account = _accounts[normalizedEmail];
 
-    if (account == null) return 'مفيش حساب بالبريد الإلكتروني ده';
+    if (account == null) return 'لا يوجد حساب بهذا البريد الإلكتروني';
     if (account.resetCode == null || account.resetCode != code) {
-      return 'كود الاستعادة غير صحيح';
+      return 'رمز الاستعادة غير صحيح';
     }
 
     account.resetCode = null;

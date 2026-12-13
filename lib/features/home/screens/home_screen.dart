@@ -375,7 +375,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'جرّب كلمة بحث تانية أو شوف كل الكتب',
+            'جرّب كلمة بحث أخرى أو استعرض كل الكتب',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: AppColors.grey),
           ),
@@ -504,7 +504,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(
                   activeReservations == 0
                       ? 'احجز كتابك بسهولة'
-                      : 'عندك $activeReservations حجز نشط',
+                      : 'لديك $activeReservations حجز نشط',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -515,7 +515,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 5),
                 const Text(
-                  'اختار الكتاب واحجزه لمدة 3 ساعات',
+                  'اختر الكتاب واحجزه لمدة 3 ساعات',
                   style: TextStyle(fontSize: 11, color: AppColors.black),
                 ),
               ],

@@ -53,7 +53,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
     setState(() => errorText = null);
 
     if (!RegExp(r'^[0-9]{6}$').hasMatch(_code)) {
-      setState(() => errorText = 'أدخل كود التحقق المكوّن من 6 أرقام');
+      setState(() => errorText = 'أدخل رمز التحقق المكوّن من 6 أرقام');
       return;
     }
 
@@ -86,7 +86,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
   void _resend() {
     final String? code = AuthStore.instance.regeneratePendingCode();
     if (code == null) {
-      setState(() => errorText = 'مفيش عملية تسجيل جارية، ابدأ من الأول.');
+      setState(() => errorText = 'لا توجد عملية تسجيل جارية، ابدأ من جديد.');
       return;
     }
 
@@ -96,7 +96,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
     focusNodes.first.requestFocus();
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم توليد كود جديد')),
+      const SnackBar(content: Text('تم إنشاء رمز جديد')),
     );
   }
 
@@ -137,7 +137,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'أدخل كود التحقق المكوّن من 6 أرقام المُرسل إلى:',
+                'أدخل رمز التحقق المكوّن من 6 أرقام المُرسل إلى:',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13.5,
@@ -251,7 +251,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
               const SizedBox(height: 10),
               TextButton(
                 onPressed: _resend,
-                child: const Text('إعادة إرسال الكود'),
+                child: const Text('إعادة إرسال الرمز'),
               ),
             ],
           ),
@@ -280,7 +280,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'نسخة تجريبية: مفيش بريد بيتبعت فعلاً',
+                  'نسخة تجريبية: لا يُرسَل بريد فعليًا',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -292,7 +292,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            code == null ? '—' : 'كود التحقق: $code',
+            code == null ? '—' : 'رمز التحقق: $code',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 17,

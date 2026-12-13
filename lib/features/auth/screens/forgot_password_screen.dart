@@ -48,7 +48,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final String? code = AuthStore.instance.requestPasswordReset(email);
     if (code == null) {
       setState(
-        () => _errorText = 'مفيش حساب بالبريد الإلكتروني ده',
+        () => _errorText = 'لا يوجد حساب بهذا البريد الإلكتروني',
       );
       return;
     }
@@ -67,7 +67,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final String confirm = confirmController.text;
 
     if (!RegExp(r'^[0-9]{6}$').hasMatch(code)) {
-      setState(() => _errorText = 'كود الاستعادة 6 أرقام');
+      setState(() => _errorText = 'رمز الاستعادة 6 أرقام');
       return;
     }
 
@@ -132,7 +132,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
               const SizedBox(height: 22),
               Text(
-                _codeSent ? 'كود الاستعادة' : 'نسيت كلمة المرور؟',
+                _codeSent ? 'رمز الاستعادة' : 'نسيت كلمة المرور؟',
                 style: const TextStyle(
                   fontSize: 23,
                   fontWeight: FontWeight.bold,
@@ -142,8 +142,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               const SizedBox(height: 10),
               Text(
                 _codeSent
-                    ? 'أدخل الكود ده وكلمة مرور جديدة، وبعدها سجّل دخولك.'
-                    : 'أدخل بريدك الإلكتروني وهنولّد لك كود لاستعادة الحساب.',
+                    ? 'أدخل هذا الرمز وكلمة مرور جديدة، ثم سجّل دخولك.'
+                    : 'أدخل بريدك الإلكتروني وسنُنشئ لك رمزًا لاستعادة الحساب.',
                 style: const TextStyle(
                   fontSize: 13.5,
                   color: AppColors.grey,
@@ -174,7 +174,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   height: 52,
                   child: ElevatedButton(
                     onPressed: _requestCode,
-                    child: const Text('إرسال كود الاستعادة'),
+                    child: const Text('إرسال رمز الاستعادة'),
                   ),
                 ),
               ] else ...<Widget>[
@@ -188,7 +188,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   child: Column(
                     children: <Widget>[
                       const Text(
-                        'نسخة تجريبية: الكود ده هو اللي بيتبعت في الإيميل عادةً',
+                        'نسخة تجريبية: هذا الرمز هو ما يُرسَل في البريد عادةً',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11.5,
@@ -197,7 +197,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'كود الاستعادة: $_demoCode',
+                        'رمز الاستعادة: $_demoCode',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -210,7 +210,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ),
                 const SizedBox(height: 18),
                 const Text(
-                  'الكود',
+                  'الرمز',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: AppColors.black,

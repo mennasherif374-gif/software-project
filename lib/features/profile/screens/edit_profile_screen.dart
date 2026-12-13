@@ -82,7 +82,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               const Text(
-                'الاسم بالكامل',
+                'الاسم الكامل',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: AppColors.black,

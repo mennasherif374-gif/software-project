@@ -183,7 +183,7 @@ class BookDetailsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'فاضل ${AppTime.durationLabel(reservation.remaining(DateTime.now()))}',
+                          'ينتهي بعد ${AppTime.durationLabel(reservation.remaining(DateTime.now()))}',
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.black,

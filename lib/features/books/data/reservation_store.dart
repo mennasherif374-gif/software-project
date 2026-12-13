@@ -125,7 +125,7 @@ class ReservationStore extends ChangeNotifier {
         type: NotificationType.reservation,
         title: 'تم تأكيد حجز «${book.title}»',
         message:
-            'رمز الحجز ${reservation.code}. الاحتفاظ بالحجز لحد '
+            'رمز الحجز ${reservation.code}. الاحتفاظ بالحجز حتى '
             '${AppTime.clock(reservation.expiresAt)}، اعرض الرمز عند الاستلام.',
         time: now,
       ),
@@ -149,7 +149,7 @@ class ReservationStore extends ChangeNotifier {
         id: 'NTF-CANCEL-${removed.code}',
         type: NotificationType.system,
         title: 'تم إلغاء حجز «${book?.title ?? 'كتاب'}»',
-        message: 'الحجز ${removed.code} اتلغى ومكان الكتاب بقى متاح تاني.',
+        message: 'أُلغي الحجز ${removed.code} وأصبح مكان الكتاب متاحًا مرة أخرى.',
         time: DateTime.now(),
       ),
     );

@@ -104,7 +104,7 @@ class ReservationSuccessScreen extends StatelessWidget {
             const SizedBox(height: 18),
             _QrCard(
               code: reservation.code,
-              caption: 'اعرض الرمز ده للبائع في الجناح',
+              caption: 'اعرض هذا الرمز على البائع في الجناح',
             ),
             const SizedBox(height: 16),
             Container(

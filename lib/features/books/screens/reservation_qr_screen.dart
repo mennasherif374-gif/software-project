@@ -128,7 +128,7 @@ class _ReservationQrScreenState extends State<ReservationQrScreen> {
                       Text(
                         expired
                             ? 'انتهت مدة الحجز'
-                            : 'فاضل ${AppTime.durationLabel(remaining)}',
+                            : 'ينتهي بعد ${AppTime.durationLabel(remaining)}',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14,
@@ -151,7 +151,7 @@ class _ReservationQrScreenState extends State<ReservationQrScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'ينتهي ${AppTime.clock(widget.reservation.expiresAt)}',
+                          'ينتهي في ${AppTime.clock(widget.reservation.expiresAt)}',
                           style: const TextStyle(
                             fontSize: 11.5,
                             color: AppColors.grey,
@@ -163,7 +163,7 @@ class _ReservationQrScreenState extends State<ReservationQrScreen> {
                 ),
                 const SizedBox(height: 14),
                 const Text(
-                  'اعرض الرمز ده للبائع في الجناح عشان يستلم الكتاب.',
+                  'اعرض هذا الرمز على البائع في الجناح لاستلام الكتاب.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12.5, color: AppColors.grey),
                 ),

@@ -147,7 +147,7 @@ class _MyReservationsScreenState extends State<MyReservationsScreen> {
         ),
         const SizedBox(height: 10),
         const Text(
-          'استكشف الكتب المتاحة واحجز اللي يعجبك لمدة 3 ساعات',
+          'استكشف الكتب المتاحة واحجز ما يناسبك لمدة 3 ساعات',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13,
@@ -312,8 +312,8 @@ class _ReservationCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   expired
-                      ? 'انتهت ${AppTime.clock(reservation.expiresAt)}'
-                      : 'فاضل ${AppTime.durationLabel(remaining)} '
+                      ? 'انتهت في ${AppTime.clock(reservation.expiresAt)}'
+                      : 'بعد ${AppTime.durationLabel(remaining)} '
                           '• ينتهي ${AppTime.clock(reservation.expiresAt)}',
                   style: const TextStyle(
                     fontSize: 11.5,
@@ -396,7 +396,7 @@ class _ReservationCard extends StatelessWidget {
         ),
         content: Text(
           book != null && reservation.isExpired(now)
-              ? 'هيتم حذف الحجز المنتهي من قائمة حجوزاتك.'
+              ? 'سيُحذف الحجز المنتهي من قائمة حجوزاتك.'
               : 'هل أنت متأكد من إلغاء حجز «${book?.title ?? 'الكتاب'}»؟',
         ),
         actions: <Widget>[

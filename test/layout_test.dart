@@ -178,7 +178,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         expect(
-          find.textContaining('كود التحقق:'),
+          find.textContaining('رمز التحقق:'),
           findsOneWidget,
         );
         expectNoOverflow(tester);

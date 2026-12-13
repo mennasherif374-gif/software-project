@@ -111,54 +111,54 @@ class NotificationsStore extends ChangeNotifier {
         type: NotificationType.reservation,
         title: 'حجزك في انتظار الاستلام',
         message:
-            'حجز كتاب «أرض زيكولا» لسه نشط. اعرض رمز الحجز من «حجوزاتي» '
-            'لما توصل للجناح.',
+            'حجز كتاب «أرض زيكولا» ما زال نشطًا. اعرض رمز الحجز من «حجوزاتي» '
+            'عند وصولك إلى الجناح.',
         time: reference.subtract(const Duration(minutes: 5)),
       ),
       AppNotification(
         id: 'NTF-002',
         type: NotificationType.reminder,
-        title: 'فاضل ساعة على انتهاء الحجز',
-        message: 'مدة الاحتفاظ بالكتاب 3 ساعات بس، فحاول تستلمه قبل ما الوقت يخلص.',
+        title: 'ساعة واحدة تفصلك عن انتهاء الحجز',
+        message: 'مدة الاحتفاظ بالكتاب 3 ساعات فقط، فاحرص على استلامه قبل انتهاء الوقت.',
         time: reference.subtract(const Duration(minutes: 25)),
       ),
       AppNotification(
         id: 'NTF-003',
         type: NotificationType.book,
         title: 'كتب جديدة في القاعة D',
-        message: 'اتضافت كتب جديدة في قسم العلوم والتاريخ. تعرّف عليها من الرئيسية.',
+        message: 'أُضيفت كتب جديدة في قسمي العلوم والتاريخ. تعرّف عليها من الصفحة الرئيسية.',
         time: reference.subtract(const Duration(hours: 2)),
       ),
       AppNotification(
         id: 'NTF-004',
         type: NotificationType.publisher,
         title: 'خصم من دار الشروق',
-        message: 'دار الشروق عاملة خصم 15% على إصداراتها في جناح 12، قاعة A.',
+        message: 'تقدّم دار الشروق خصمًا بنسبة 15% على إصداراتها في جناح 12، قاعة A.',
         time: reference.subtract(const Duration(hours: 4)),
         isRead: true,
       ),
       AppNotification(
         id: 'NTF-005',
         type: NotificationType.book,
-        title: 'الكون الأنيق متاح تاني',
-        message: 'نسخ جديدة من كتاب «الكون الأنيق» وصلت جناح 9 في القاعة D.',
+        title: 'الكون الأنيق متاح مجددًا',
+        message: 'وصلت نسخ جديدة من كتاب «الكون الأنيق» إلى جناح 9 في القاعة D.',
         time: reference.subtract(const Duration(days: 1)),
       ),
       AppNotification(
         id: 'NTF-006',
         type: NotificationType.system,
-        title: 'أهلًا بيك في دليل',
+        title: 'أهلًا بك في دليل',
         message:
-            'ابحث عن أي كتاب، اعرف قاعته وجناحه، واحجزه لمدة 3 ساعات من غير '
-            'ما تلف المعرض كله.',
+            'ابحث عن أي كتاب، واعرف قاعته وجناحه، واحجزه لمدة 3 ساعات دون '
+            'أن تطوف المعرض كله.',
         time: reference.subtract(const Duration(days: 1, hours: 6)),
         isRead: true,
       ),
       AppNotification(
         id: 'NTF-007',
         type: NotificationType.reminder,
-        title: 'معرض الكتاب شغّال لحد 9 بالليل',
-        message: 'المعرض بيفتح من 10 صباحًا لحد 9 مساءً، فخطّط زيارتك على كده.',
+        title: 'معرض الكتاب يعمل حتى 9 مساءً',
+        message: 'يفتح المعرض من 10 صباحًا حتى 9 مساءً، فخطّط زيارتك على هذا الأساس.',
         time: reference.subtract(const Duration(days: 3)),
         isRead: true,
       ),
@@ -167,7 +167,7 @@ class NotificationsStore extends ChangeNotifier {
         type: NotificationType.system,
         title: 'تحديث التطبيق',
         message:
-            'النسخة الجديدة بتضيف خريطة مبسّطة للأجنحة ورمز QR لكل حجز.',
+            'تضيف النسخة الجديدة خريطة مبسّطة للأجنحة ورمز QR لكل حجز.',
         time: reference.subtract(const Duration(days: 5)),
         isRead: true,
       ),

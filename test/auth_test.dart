@@ -201,7 +201,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('كود التحقق: ${outcome.demoCode}'),
+    expect(find.textContaining('رمز التحقق: ${outcome.demoCode}'),
         findsOneWidget);
 
     for (int i = 0; i < 6; i++) {

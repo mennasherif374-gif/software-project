@@ -19,14 +19,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   static const List<Map<String, String>> pages = <Map<String, String>>[
     <String, String>{
-      'image': 'assets/images/onboarding/onboarding1.jpeg',
+      'image': 'assets/images/onboarding/onboarding1.png',
       'title': 'كل الكتب في مكان واحد',
       'description': 'ابحث عن كتابك المفضل واكتشف تفاصيله بسهولة',
     },
     <String, String>{
-      'image': 'assets/images/onboarding/onboarding2.jpeg',
+      'image': 'assets/images/onboarding/onboarding2.png',
       'title': 'اعرف مكان كتابك',
-      'description': 'تعرّف على رقم القاعة والجناح قبل ما تتحرك من مكانك',
+      'description': 'تعرّف على رقم القاعة والجناح قبل أن تتحرك من مكانك',
     },
     <String, String>{
       'image': 'assets/images/onboarding/onboarding3.png',
