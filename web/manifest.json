@@ -1,12 +1,14 @@
 {
-    "name": "untitled2",
-    "short_name": "untitled2",
+    "name": "دليل - معرض الكتاب",
+    "short_name": "دليل",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FAF8F1",
+    "theme_color": "#145747",
+    "description": "اكتشف الكتب، اعرف مكانها داخل المعرض، واحجزها بسهولة.",
     "orientation": "portrait-primary",
+    "lang": "ar",
+    "dir": "rtl",
     "prefer_related_applications": false,
     "icons": [
         {

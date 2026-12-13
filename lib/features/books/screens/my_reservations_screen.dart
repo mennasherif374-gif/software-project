@@ -1,299 +1,416 @@
-
 import 'package:flutter/material.dart';
-import '../models/book.dart';
-import 'reservation_store.dart';
-import '../../../core/theme/app_colors.dart';
 
-class MyReservationsScreen extends StatelessWidget {
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_time.dart';
+import '../data/books_repository.dart';
+import '../data/reservation_store.dart';
+import '../models/book.dart';
+import '../models/reservation.dart';
+import '../widgets/book_cover.dart';
+import 'book_details_screen.dart';
+import 'reservation_qr_screen.dart';
+
+/// حجوزات المستخدم: النشطة والمنتهية.
+///
+/// الشاشة بتقرأ حالة الحجز من الوقت الحالي في كل بناء، وفي مؤقّت بيحدّثها
+/// كل ثانية، فالحجز بيتحوّل لـ "منتهي" لوحده من غير ما تخرج وتدخل تاني.
+class MyReservationsScreen extends StatefulWidget {
   const MyReservationsScreen({super.key});
 
   @override
+  State<MyReservationsScreen> createState() => _MyReservationsScreenState();
+}
+
+class _MyReservationsScreenState extends State<MyReservationsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    ReservationStore.instance.startTicker();
+  }
+
+  @override
+  void dispose() {
+    ReservationStore.instance.stopTicker();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final reservations = ReservationStore.reservations;
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text('حجوزاتي')),
+      body: AnimatedBuilder(
+        animation: ReservationStore.instance,
+        builder: (BuildContext context, Widget? child) {
+          final DateTime now = DateTime.now();
+          final List<Reservation> active =
+              ReservationStore.instance.activeReservations;
+          final List<Reservation> expired =
+              ReservationStore.instance.expiredReservations;
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
-          backgroundColor: AppColors.background,
-          elevation: 0,
-          centerTitle: true,
-          title: const Text(
-            'حجوزاتي',
-            style: TextStyle(
-              color: AppColors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: 19,
-            ),
-          ),
-        ),
-        body: reservations.isEmpty
-            ? _buildEmptyState()
-            : _buildReservationsList(context, reservations),
+          if (active.isEmpty && expired.isEmpty) {
+            return _buildEmptyState();
+          }
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: <Widget>[
+              if (active.isNotEmpty) ...<Widget>[
+                _sectionTitle('حجوزات نشطة', active.length),
+                const SizedBox(height: 10),
+                for (final Reservation reservation in active)
+                  _ReservationCard(
+                    reservation: reservation,
+                    book: BooksRepository.byId(reservation.bookId),
+                    now: now,
+                  ),
+              ],
+              if (expired.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 8),
+                _sectionTitle('حجوزات منتهية', expired.length),
+                const SizedBox(height: 10),
+                for (final Reservation reservation in expired)
+                  _ReservationCard(
+                    reservation: reservation,
+                    book: BooksRepository.byId(reservation.bookId),
+                    now: now,
+                  ),
+              ],
+              const SizedBox(height: 8),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(25),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 125,
-              height: 125,
-              decoration: const BoxDecoration(
-                color: AppColors.lightGreen,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.menu_book_rounded,
-                size: 65,
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(height: 25),
-            const Text(
-              'لم تقومي بحجز أي كتب حتى الآن',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-                color: AppColors.black,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'استكشفي الكتب المتاحة واحجزي الكتب التي تفضلينها',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.grey.shade600,
-                height: 1.6,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildReservationsList(
-      BuildContext context,
-      List<Book> reservations,
-      ) {
-    return ListView(
-      padding: const EdgeInsets.all(18),
-      children: [
-        const Text(
-          'الكتب المحجوزة',
-          style: TextStyle(
-            fontSize: 18,
+  Widget _sectionTitle(String title, int count) {
+    return Row(
+      children: <Widget>[
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
             fontWeight: FontWeight.bold,
             color: AppColors.black,
           ),
         ),
-        const SizedBox(height: 15),
-        ...reservations.map(
-              (book) => _reservationCard(context, book),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: AppColors.lightGreen,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            '$count',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: AppColors.primary,
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _reservationCard(BuildContext context, Book book) {
-    final expired = ReservationStore.isExpired(book.id);
+  Widget _buildEmptyState() {
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: <Widget>[
+        const SizedBox(height: 40),
+        Center(
+          child: Container(
+            width: 110,
+            height: 110,
+            decoration: const BoxDecoration(
+              color: AppColors.lightGreen,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.menu_book_rounded,
+              size: 58,
+              color: AppColors.primary,
+            ),
+          ),
+        ),
+        const SizedBox(height: 22),
+        const Text(
+          'لم تقم بحجز أي كتب حتى الآن',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: AppColors.black,
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'استكشف الكتب المتاحة واحجز اللي يعجبك لمدة 3 ساعات',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.grey,
+            height: 1.6,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReservationCard extends StatelessWidget {
+  const _ReservationCard({
+    required this.reservation,
+    required this.book,
+    required this.now,
+  });
+
+  final Reservation reservation;
+  final Book? book;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final Book? item = book;
+    final bool expired = reservation.isExpired(now);
+    final Duration remaining = reservation.remaining(now);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 15),
+      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: AppColors.border),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              book.image,
-              width: 85,
-              height: 115,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  width: 85,
-                  height: 115,
-                  color: Colors.grey.shade200,
-                  child: const Icon(Icons.menu_book),
-                );
-              },
-            ),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  book.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.black,
-                  ),
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (item != null)
+                BookCover(book: item, width: 72, height: 98)
+              else
+                Container(
+                  width: 72,
+                  height: 98,
+                  color: AppColors.background,
+                  child: const Icon(Icons.menu_book, color: AppColors.grey),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  book.author,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  '${book.price} جنيه',
-                  style: const TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 15,
-                      color: AppColors.primary,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      item?.title ?? 'كتاب محجوز',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.black,
+                      ),
                     ),
-                    const SizedBox(width: 4),
-                    Expanded(
+                    const SizedBox(height: 5),
+                    Text(
+                      item?.author ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.grey,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: <Widget>[
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            '${item?.hall ?? ''} - ${item?.booth ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.black,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: expired
+                            ? AppColors.softRed
+                            : AppColors.lightGreen,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                       child: Text(
-                        'القاعة: ${book.hall} - الجناح: ${book.booth}',
-                        style: const TextStyle(
+                        expired ? 'انتهت مدة الحجز' : 'حجز نشط',
+                        style: TextStyle(
+                          color: expired
+                              ? AppColors.error
+                              : AppColors.primary,
                           fontSize: 11,
-                          color: AppColors.black,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-
-                // حالة الحجز
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: expired
-                        ? const Color(0xFFFCE8E8)
-                        : AppColors.lightGreen,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    expired ? 'انتهت مدة الحجز' : 'حجز نشط',
-                    style: TextStyle(
-                      color: expired ? Colors.red : AppColors.primary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    const Icon(
+                      Icons.qr_code_2_rounded,
+                      size: 16,
+                      color: AppColors.primary,
                     ),
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                // وقت انتهاء الحجز
-                if (!expired) ...[
-                  Text(
-                    'ينتهي الحجز في: ${_formatExpiryTime(book.id)}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-
-                // زر إلغاء الحجز
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: () async {
-                      final confirm = await showDialog<bool>(
-                        context: context,
-                        builder: (dialogContext) => AlertDialog(
-                          title: const Text('إلغاء الحجز'),
-                          content: const Text(
-                            'هل أنت متأكدة من إلغاء حجز هذا الكتاب؟',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () {
-                                Navigator.pop(dialogContext, false);
-                              },
-                              child: const Text('تراجع'),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                Navigator.pop(dialogContext, true);
-                              },
-                              child: const Text(
-                                'إلغاء الحجز',
-                                style: TextStyle(color: Colors.red),
-                              ),
-                            ),
-                          ],
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        reservation.code,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                          color: AppColors.primary,
                         ),
-                      );
-
-                      if (confirm == true) {
-                        ReservationStore.removeReservation(book.id);
-
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                            const MyReservationsScreen(),
-                          ),
-                        );
-                      }
-                    },
-                    icon: const Icon(
-                      Icons.delete_outline,
-                      color: Colors.red,
+                      ),
                     ),
-                    label: const Text(
-                      'إلغاء الحجز',
-                      style: TextStyle(color: Colors.red),
-                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  expired
+                      ? 'انتهت ${AppTime.clock(reservation.expiresAt)}'
+                      : 'فاضل ${AppTime.durationLabel(remaining)} '
+                          '• ينتهي ${AppTime.clock(reservation.expiresAt)}',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.black,
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              if (!expired)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: item == null
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (BuildContext context) =>
+                                    ReservationQrScreen(
+                                  reservation: reservation,
+                                  book: item,
+                                ),
+                              ),
+                            );
+                          },
+                    icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                    label: const Text('عرض الرمز'),
+                  ),
+                ),
+              if (!expired) const SizedBox(width: 8),
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () => _confirmCancel(context),
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: AppColors.error,
+                    size: 18,
+                  ),
+                  label: const Text(
+                    'إلغاء الحجز',
+                    style: TextStyle(color: AppColors.error),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (item != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (BuildContext context) =>
+                          BookDetailsScreen(book: item),
+                    ),
+                  );
+                },
+                child: const Text('تفاصيل الكتاب'),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  String _formatExpiryTime(String bookId) {
-    final expiryTime = ReservationStore.getExpiryTime(bookId);
+  Future<void> _confirmCancel(BuildContext context) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('إلغاء الحجز'),
+        content: Text(
+          'هل أنت متأكد من إلغاء حجز «${book?.title ?? 'الكتاب'}»؟',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('تراجع'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text(
+              'إلغاء الحجز',
+              style: TextStyle(color: AppColors.error),
+            ),
+          ),
+        ],
+      ),
+    );
 
-    if (expiryTime == null) return '';
+    if (confirmed != true) return;
 
-    final hour = expiryTime.hour.toString().padLeft(2, '0');
-    final minute = expiryTime.minute.toString().padLeft(2, '0');
-
-    return '$hour:$minute';
+    await ReservationStore.instance.cancel(reservation.code);
   }
 }

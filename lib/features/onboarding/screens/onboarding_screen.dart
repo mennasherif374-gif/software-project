@@ -1,8 +1,11 @@
-
 import 'package:flutter/material.dart';
-import '../../auth/screens/login_screen.dart';
-import '../../../core/theme/app_colors.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_store.dart';
+import '../../auth/screens/login_screen.dart';
+
+/// شاشة تعريفية. كل صفحة جوّاها قابلة للتمرير، وحجم الصورة بيتظبط على
+/// المساحة المتاحة، عشان ماتحصلش overflow على شاشات زي 320×640.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -14,30 +17,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController pageController = PageController();
   int currentPage = 0;
 
-
-  static const Color primaryGreen = AppColors.primary;
-  static const Color backgroundColor = AppColors.background;
-  static const Color textColor = AppColors.black;
-
-
-  final List<Map<String, String>> pages = [
-    {
+  static const List<Map<String, String>> pages = <Map<String, String>>[
+    <String, String>{
       'image': 'assets/images/onboarding/onboarding1.jpeg',
       'title': 'كل الكتب في مكان واحد',
-      'description':
-      'ابحث عن كتابك المفضل واكتشف تفاصيله بسهولة',
+      'description': 'ابحث عن كتابك المفضل واكتشف تفاصيله بسهولة',
     },
-    {
+    <String, String>{
       'image': 'assets/images/onboarding/onboarding2.jpeg',
       'title': 'اعرف مكان كتابك',
-      'description':
-      'تعرف على رقم القاعة والجناح قبل ما تتحرك من مكانك',
+      'description': 'تعرّف على رقم القاعة والجناح قبل ما تتحرك من مكانك',
     },
-    {
+    <String, String>{
       'image': 'assets/images/onboarding/onboarding3.png',
       'title': 'احجز كتابك واستلمه بسهولة',
-      'description':
-      'احجز كتابك لمدة 3 ساعات واحصل على رمز QR',
+      'description': 'احجز كتابك لمدة 3 ساعات واستلمه برمز QR',
     },
   ];
 
@@ -47,176 +41,155 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  void nextPage() {
+  Future<void> _next() async {
     if (currentPage < pages.length - 1) {
-      pageController.nextPage(
+      await pageController.nextPage(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );
-    } else {
-      goToLogin();
+      return;
     }
+    await _goToLogin();
   }
 
-  void goToLogin() {
+  Future<void> _goToLogin() async {
+    await AuthStore.instance.markOnboardingSeen();
+    if (!mounted) return;
+
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (context) => const LoginScreen(),
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const LoginScreen(),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: backgroundColor,
-        body: SafeArea(
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: goToLogin,
-                  child: const Text(
-                    'تخطي',
-                    style: TextStyle(
-                      color: primaryGreen,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: <Widget>[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: _goToLogin,
+                child: const Text('تخطي'),
               ),
+            ),
+            Expanded(
+              child: PageView.builder(
+                controller: pageController,
+                itemCount: pages.length,
+                onPageChanged: (int index) {
+                  setState(() => currentPage = index);
+                },
+                itemBuilder: (BuildContext context, int index) {
+                  final Map<String, String> page = pages[index];
 
-              Expanded(
-                child: PageView.builder(
-                  controller: pageController,
-                  itemCount: pages.length,
-                  onPageChanged: (index) {
-                    setState(() {
-                      currentPage = index;
-                    });
-                  },
-                  itemBuilder: (context, index) {
-                    final page = pages[index];
+                  return LayoutBuilder(
+                    builder:
+                        (BuildContext context, BoxConstraints constraints) {
+                      final double imageSize = (constraints.maxWidth * 0.78)
+                          .clamp(150.0, 260.0);
 
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 30,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 280,
-                            height: 280,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(35),
-                            ),
-                            padding: const EdgeInsets.all(12),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(25),
-                              child: Image.asset(
-                                page['image']!,
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Center(
-                                    child: Text(
-                                      'تأكدي من مسار الصورة',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(color: Colors.red),
+                      return SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 26),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              Container(
+                                width: imageSize,
+                                height: imageSize,
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(32),
+                                ),
+                                padding: const EdgeInsets.all(12),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(22),
+                                  child: Image.asset(
+                                    page['image']!,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (BuildContext context,
+                                            Object error,
+                                            StackTrace? stackTrace) =>
+                                        const Center(
+                                      child: Icon(
+                                        Icons.image_not_supported_outlined,
+                                        color: AppColors.grey,
+                                      ),
                                     ),
-                                  );
-                                },
+                                  ),
+                                ),
                               ),
-                            ),
+                              const SizedBox(height: 28),
+                              Text(
+                                page['title']!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.black,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                page['description']!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  height: 1.7,
+                                  color: AppColors.grey,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                            ],
                           ),
-
-                          const SizedBox(height: 45),
-
-                          Text(
-                            page['title']!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 25,
-                              fontWeight: FontWeight.bold,
-                              color: textColor,
-                            ),
-                          ),
-
-                          const SizedBox(height: 18),
-
-                          Text(
-                            page['description']!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              height: 1.8,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  pages.length,
-                      (index) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: currentPage == index ? 25 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: currentPage == index
-                          ? primaryGreen
-                          : Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List<Widget>.generate(
+                pages.length,
+                (int index) => AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: currentPage == index ? 24 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: currentPage == index
+                        ? AppColors.primary
+                        : AppColors.border,
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
               ),
-
-              const SizedBox(height: 25),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 20,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 55,
-                  child: ElevatedButton(
-                    onPressed: nextPage,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryGreen,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: Text(
-                      currentPage == pages.length - 1
-                          ? 'ابدأ الآن'
-                          : 'التالي',
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 18),
+              child: SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton(
+                  onPressed: _next,
+                  child: Text(
+                    currentPage == pages.length - 1 ? 'ابدأ الآن' : 'التالي',
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

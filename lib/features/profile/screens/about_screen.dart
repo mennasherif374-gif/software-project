@@ -102,12 +102,24 @@ class AboutScreen extends StatelessWidget {
                 title: 'مميزات التطبيق',
                 description:
                 '• البحث عن الكتب والمؤلفين\n'
-                    '• تصفح الكتب حسب التصنيف\n'
+                    '• تصفح الكتب حسب التصنيف أو دار النشر أو القاعة\n'
                     '• معرفة الأسعار ودور النشر\n'
-                    '• معرفة القاعات وأرقام الأجنحة\n'
-                    '• حجز الكتب ومتابعة الحجوزات\n'
-                    '• الحصول على رمز QR للحجز',
+                    '• معرفة القاعات وأرقام الأجنحة وخريطة مبسّطة\n'
+                    '• حجز الكتب لمدة 3 ساعات مع عدّاد تنازلي\n'
+                    '• رمز QR لكل حجز\n'
+                    '• إشعارات بحالة الحجوزات',
                 icon: Icons.stars_rounded,
+              ),
+
+              const SizedBox(height: 15),
+
+              _infoCard(
+                title: 'عن البيانات في النسخة الحالية',
+                description:
+                'بيانات الكتب والأسعار وأرقام الأجنحة في النسخة دي تجريبية، '
+                    'والحسابات والحجوزات محفوظة على الجهاز نفسه. ربط المعرض '
+                    'بخادم (API) هيخلي البيانات حقيقية ومتزامنة بين الأجهزة.',
+                icon: Icons.info_outline_rounded,
               ),
 
               const SizedBox(height: 30),
@@ -159,12 +171,14 @@ class AboutScreen extends StatelessWidget {
                 size: 24,
               ),
               const SizedBox(width: 10),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: textColor,
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                  ),
                 ),
               ),
             ],

@@ -1,236 +1,307 @@
-
 import 'package:flutter/material.dart';
-import 'package:untitled2/features/home/screens/home_screen.dart';
 import 'package:flutter/services.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../books/data/reservation_store.dart';
+import '../../home/screens/home_screen.dart';
+import '../data/auth_store.dart';
 
-
+/// التحقق من كود التسجيل.
+///
+/// مفيش سيرفر ولا بريد، فالكود بيتولّد على الجهاز وبيتعرض هنا في صندوق
+/// واضح إنه تجريبي. الشاشة كلها قابلة للتمرير عشان ماتتقطعش على الموبايل
+/// الصغير.
 class VerificationScreen extends StatefulWidget {
+  const VerificationScreen({super.key, required this.email});
+
   final String email;
 
-  const VerificationScreen({
-    super.key,
-    required this.email,
-  });
-
   @override
-  State<VerificationScreen> createState() =>
-      _VerificationScreenState();
+  State<VerificationScreen> createState() => _VerificationScreenState();
 }
-
 
 class _VerificationScreenState extends State<VerificationScreen> {
   final List<TextEditingController> controllers =
-  List.generate(6, (index) => TextEditingController());
+      List<TextEditingController>.generate(
+    6,
+    (int index) => TextEditingController(),
+  );
 
-  final List<FocusNode> focusNodes =
-  List.generate(6, (index) => FocusNode());
+  final List<FocusNode> focusNodes = List<FocusNode>.generate(
+    6,
+    (int index) => FocusNode(),
+  );
 
-  static const Color primaryGreen = AppColors.primary;
-  static const Color backgroundColor = AppColors.background;
-  static const Color textColor = AppColors.black;
+  bool isSubmitting = false;
+  String? errorText;
 
   @override
   void dispose() {
-    for (final controller in controllers) {
+    for (final TextEditingController controller in controllers) {
       controller.dispose();
     }
-    for (final node in focusNodes) {
+    for (final FocusNode node in focusNodes) {
       node.dispose();
     }
     super.dispose();
   }
 
+  String get _code =>
+      controllers.map((TextEditingController c) => c.text).join();
 
-  void verifyCode() {
-    final code = controllers
-        .map((controller) => controller.text)
-        .join();
+  Future<void> _verify() async {
+    setState(() => errorText = null);
 
-    if (code.length != 6) {
-      showMessage('يرجى إدخال رمز التحقق المكون من 6 أرقام');
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(_code)) {
+      setState(() => errorText = 'أدخل كود التحقق المكوّن من 6 أرقام');
       return;
     }
 
-    if (!RegExp(r'^[0-9]{6}$').hasMatch(code)) {
-      showMessage('يجب أن يتكون رمز التحقق من 6 أرقام');
+    setState(() => isSubmitting = true);
+    final String? error = await AuthStore.instance.verifySignUpCode(_code);
+
+    if (!mounted) return;
+
+    if (error != null) {
+      setState(() {
+        isSubmitting = false;
+        errorText = error;
+      });
       return;
     }
 
-    // انتقال تجريبي لحين ربط التحقق بالخادم
+    await ReservationStore.instance
+        .loadFor(AuthStore.instance.currentUser?.email);
+
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(
-        builder: (context) => const HomeScreen(),
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const HomeScreen(),
       ),
-          (route) => false,
+      (Route<dynamic> route) => false,
     );
   }
 
+  void _resend() {
+    final String? code = AuthStore.instance.regeneratePendingCode();
+    if (code == null) {
+      setState(() => errorText = 'مفيش عملية تسجيل جارية، ابدأ من الأول.');
+      return;
+    }
 
-  void showMessage(String message) {
+    for (final TextEditingController controller in controllers) {
+      controller.clear();
+    }
+    focusNodes.first.requestFocus();
+
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+      const SnackBar(content: Text('تم توليد كود جديد')),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: backgroundColor,
-        appBar: AppBar(
-          backgroundColor: backgroundColor,
-          foregroundColor: textColor,
-          elevation: 0,
-          centerTitle: true,
-          title: const Text('التحقق من الحساب'),
-        ),
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                const SizedBox(height: 45),
+    final String? demoCode = AuthStore.instance.pendingCode;
 
-                Image.asset(
-                  'assets/images/logo/logo.png',
-                  height: 110,
-                  width: 110,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Icon(
-                      Icons.menu_book_rounded,
-                      size: 85,
-                      color: primaryGreen,
-                    );
-                  },
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text('التحقق من الحساب')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          child: Column(
+            children: <Widget>[
+              Image.asset(
+                'assets/images/logo/logo.png',
+                height: 92,
+                width: 92,
+                fit: BoxFit.contain,
+                errorBuilder: (BuildContext context, Object error,
+                        StackTrace? stackTrace) =>
+                    const Icon(
+                  Icons.menu_book_rounded,
+                  size: 72,
+                  color: AppColors.primary,
                 ),
-
-                const SizedBox(height: 25),
-
-                const Text(
-                  'تحققي من بريدك الإلكتروني',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                  ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'تحقق من بريدك الإلكتروني',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.black,
                 ),
-
-                const SizedBox(height: 12),
-
-                Text(
-                  'أدخل رمز التحقق المكون من 6 أرقام '
-                      'الذي تم إرساله إلى:',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    color: Colors.grey,
-                    height: 1.7,
-                  ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'أدخل كود التحقق المكوّن من 6 أرقام المُرسل إلى:',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: AppColors.grey,
+                  height: 1.7,
                 ),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  widget.email,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: primaryGreen,
-                  ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                widget.email,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
                 ),
+              ),
+              const SizedBox(height: 20),
+              _buildDemoCodeBox(demoCode),
+              const SizedBox(height: 20),
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  const double gap = 8;
+                  final double boxWidth =
+                      ((constraints.maxWidth - (gap * 5)) / 6).clamp(36.0, 50.0);
 
-                const SizedBox(height: 40),
-
-                Row(
-                  textDirection: TextDirection.ltr,
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: List.generate(6, (index) {
-                    return SizedBox(
-                      width: 43,
-                      height: 55,
-                      child: TextField(
-                        controller: controllers[index],
-                        focusNode: focusNodes[index],
-                        textAlign: TextAlign.center,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        maxLength: 1,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: primaryGreen,
+                  return Row(
+                    textDirection: TextDirection.ltr,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List<Widget>.generate(6, (int index) {
+                      return Padding(
+                        padding: EdgeInsets.only(
+                          right: index == 5 ? 0 : gap,
                         ),
-                        decoration: InputDecoration(
-                          counterText: '',
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
+                        child: SizedBox(
+                          width: boxWidth,
+                          height: 54,
+                          child: TextField(
+                            controller: controllers[index],
+                            focusNode: focusNodes[index],
+                            textAlign: TextAlign.center,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: <TextInputFormatter>[
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            maxLength: 1,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                            ),
+                            decoration: InputDecoration(
+                              counterText: '',
+                              contentPadding: EdgeInsets.zero,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                            onChanged: (String value) {
+                              if (value.isNotEmpty && index < 5) {
+                                focusNodes[index + 1].requestFocus();
+                              } else if (value.isEmpty && index > 0) {
+                                focusNodes[index - 1].requestFocus();
+                              }
+                            },
                           ),
                         ),
-                        onChanged: (value) {
-                          if (value.isNotEmpty && index < 5) {
-                            focusNodes[index + 1].requestFocus();
-                          } else if (value.isEmpty && index > 0) {
-                            focusNodes[index - 1].requestFocus();
-                          }
-                        },
-                      ),
-                    );
-                  }),
-                ),
-
-                const SizedBox(height: 35),
-
-                SizedBox(
+                      );
+                    }),
+                  );
+                },
+              ),
+              if (errorText != null) ...<Widget>[
+                const SizedBox(height: 14),
+                Container(
                   width: double.infinity,
-                  height: 55,
-                  child: ElevatedButton(
-                    onPressed: verifyCode,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryGreen,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text(
-                      'تأكيد الحساب',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.softRed,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                ),
-
-                const SizedBox(height: 20),
-
-                TextButton(
-                  onPressed: () {
-                    showMessage('سيتم إرسال كود جديد عن طريق الخادم');
-                  },
-                  child: const Text(
-                    'إعادة إرسال الكود',
-                    style: TextStyle(
-                      color: primaryGreen,
-                      fontWeight: FontWeight.bold,
+                  child: Text(
+                    errorText!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.error,
                     ),
                   ),
                 ),
               ],
-            ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: isSubmitting ? null : _verify,
+                  child: isSubmitting
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.4,
+                            color: AppColors.white,
+                          ),
+                        )
+                      : const Text('تأكيد الحساب'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: _resend,
+                child: const Text('إعادة إرسال الكود'),
+              ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildDemoCodeBox(String? code) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.lightGold,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(
+                Icons.science_outlined,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'نسخة تجريبية: مفيش بريد بيتبعت فعلاً',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary.withValues(alpha: 0.9),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            code == null ? '—' : 'كود التحقق: $code',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 3,
+              color: AppColors.black,
+            ),
+          ),
+        ],
       ),
     );
   }

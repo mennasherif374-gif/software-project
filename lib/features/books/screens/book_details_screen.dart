@@ -1,332 +1,284 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_time.dart';
+import '../data/reservation_store.dart';
 import '../models/book.dart';
+import '../models/reservation.dart';
+import '../widgets/book_cover.dart';
 import 'book_location_screen.dart';
+import 'reservation_qr_screen.dart';
 import 'reservation_success_screen.dart';
-import 'reservation_store.dart';
 
 class BookDetailsScreen extends StatelessWidget {
+  const BookDetailsScreen({super.key, required this.book});
+
   final Book book;
-
-  const BookDetailsScreen({
-    super.key,
-    required this.book,
-  });
-
-  void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          textDirection: TextDirection.rtl,
-          textAlign: TextAlign.center,
-        ),
-        backgroundColor: AppColors.primary,
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        body: SafeArea(
-          child: Column(
-            children: [
-              // Header
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back_ios_new),
-                      color: AppColors.primary,
+    return AnimatedBuilder(
+      animation: ReservationStore.instance,
+      builder: (BuildContext context, Widget? child) {
+        final Reservation? reservation =
+            ReservationStore.instance.reservationFor(book.id);
+        final bool reserved =
+            reservation != null && reservation.isActive(DateTime.now());
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(title: const Text('تفاصيل الكتاب')),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 170,
+                    height: 230,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: 12,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
                     ),
-                    const Expanded(
-                      child: Text(
-                        'تفاصيل الكتاب',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.black,
-                        ),
-                      ),
+                    child: BookCover(
+                      book: book,
+                      width: 170,
+                      height: 230,
                     ),
-                    const SizedBox(width: 48),
-                  ],
-                ),
-              ),
-
-              // Book information
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 12),
-
-                      // Book cover
-                      Center(
-                        child: Container(
-                          width: 180,
-                          height: 245,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.12),
-                                blurRadius: 12,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Image.asset(
-                            book.image,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                color: AppColors.white,
-                                child: const Icon(
-                                  Icons.menu_book,
-                                  size: 70,
-                                  color: AppColors.primary,
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // Title
-                      Text(
-                        book.title,
-                        style: const TextStyle(
-                          fontSize: 25,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.black,
-                        ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      // Author
-                      Text(
-                        'تأليف: ${book.author}',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey.shade700,
-                        ),
-                      ),
-
-                      const SizedBox(height: 22),
-
-                      // Price and availability
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '${book.price} جنيه',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: book.isAvailable
-                                  ? Colors.green.withOpacity(0.12)
-                                  : Colors.red.withOpacity(0.10),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              book.isAvailable ? 'متاح' : 'غير متاح',
-                              style: TextStyle(
-                                color: book.isAvailable
-                                    ? Colors.green.shade800
-                                    : Colors.red.shade700,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 28),
-
-                      // Publisher
-                      const Text(
-                        'دار النشر',
-                        style: TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.black,
-                        ),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      _InfoCard(
-                        icon: Icons.menu_book,
-                        text: book.publisher,
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // Book location
-                      const Text(
-                        'مكان الكتاب',
-                        style: TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.black,
-                        ),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      _InfoCard(
-                        icon: Icons.location_on_outlined,
-                        text: 'القاعة ${book.hall}',
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      _InfoCard(
-                        icon: Icons.storefront_outlined,
-                        text: 'الجناح ${book.booth}',
-                      ),
-
-                      const SizedBox(height: 20),
-                    ],
                   ),
                 ),
-              ),
-
-              // Bottom buttons
-              Container(
-                padding: const EdgeInsets.fromLTRB(24, 14, 24, 18),
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, -3),
-                    ),
-                  ],
+                const SizedBox(height: 22),
+                Text(
+                  book.title,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.black,
+                  ),
                 ),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: book.isAvailable
-                            ? () {
-                          if (ReservationStore.isReserved(book.id)) {
-                            _showMessage(
-                              context,
-                              'هذا الكتاب محجوز بالفعل',
-                            );
-                            return;
-                          }
-
-                          ReservationStore.addReservation(book);
-
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  ReservationSuccessScreen(
-                                    book: book,
-                                  ),
-                            ),
-                          );
-                        }
-                            : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          disabledBackgroundColor: Colors.grey.shade400,
-                          foregroundColor: AppColors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                const SizedBox(height: 8),
+                Text(
+                  'تأليف: ${book.author}',
+                  style: const TextStyle(fontSize: 15, color: AppColors.grey),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: <Widget>[
+                    Text(
+                      '${book.price} جنيه',
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: book.isAvailable
+                              ? AppColors.success.withValues(alpha: 0.12)
+                              : AppColors.softRed,
+                          borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          book.isAvailable
-                              ? 'احجز الكتاب'
-                              : 'الكتاب غير متاح',
-                          style: const TextStyle(
-                            fontSize: 17,
+                          book.isAvailable ? 'متاح' : 'غير متاح',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
+                            color: book.isAvailable
+                                ? AppColors.success
+                                : AppColors.error,
                           ),
                         ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: OutlinedButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  BookLocationScreen(book: book),
-                            ),
-                          );
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: const BorderSide(
-                            color: AppColors.primary,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: const Text(
-                          'عرض الموقع',
-                          style: TextStyle(fontSize: 16),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    const Text(
-                      'سيتم الاحتفاظ بالحجز لمدة 3 ساعات',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey,
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
+                if (book.description.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 22),
+                  const Text(
+                    'عن الكتاب',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    book.description,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.8,
+                      color: AppColors.black,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 22),
+                const Text(
+                  'دار النشر',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.black,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _InfoCard(
+                  icon: Icons.business_rounded,
+                  text: book.publisher,
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'مكان الكتاب',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.black,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _InfoCard(
+                  icon: Icons.location_on_outlined,
+                  text: book.hall,
+                ),
+                const SizedBox(height: 8),
+                _InfoCard(
+                  icon: Icons.storefront_outlined,
+                  text: book.booth,
+                ),
+                const SizedBox(height: 20),
+                if (reserved) ...<Widget>[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.lightGreen,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'الكتاب محجوز برمز ${reservation.code}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'فاضل ${AppTime.durationLabel(reservation.remaining(DateTime.now()))}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.black,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: book.isAvailable
+                        ? () => _reserve(context, reserved)
+                        : null,
+                    child: Text(
+                      reserved
+                          ? 'عرض رمز الحجز'
+                          : book.isAvailable
+                              ? 'احجز الكتاب'
+                              : 'الكتاب غير متاح',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (BuildContext context) =>
+                              BookLocationScreen(book: book),
+                        ),
+                      );
+                    },
+                    child: const Text('عرض الموقع'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Center(
+                  child: Text(
+                    'سيتم الاحتفاظ بالحجز لمدة 3 ساعات',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: AppColors.grey),
+                  ),
+                ),
+              ],
+            ),
           ),
+        );
+      },
+    );
+  }
+
+  Future<void> _reserve(BuildContext context, bool alreadyReserved) async {
+    final ReservationStore store = ReservationStore.instance;
+
+    if (alreadyReserved) {
+      final Reservation? existing = store.reservationFor(book.id);
+      if (existing == null) return;
+
+      if (!context.mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (BuildContext context) => ReservationQrScreen(
+            reservation: existing,
+            book: book,
+          ),
+        ),
+      );
+      return;
+    }
+
+    final Reservation? created = await store.reserve(book);
+    if (!context.mounted) return;
+
+    if (created == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('هذا الكتاب محجوز بالفعل')),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => ReservationSuccessScreen(
+          reservation: created,
+          book: book,
         ),
       ),
     );
@@ -334,13 +286,10 @@ class BookDetailsScreen extends StatelessWidget {
 }
 
 class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.icon, required this.text});
+
   final IconData icon;
   final String text;
-
-  const _InfoCard({
-    required this.icon,
-    required this.text,
-  });
 
   @override
   Widget build(BuildContext context) {
@@ -350,22 +299,16 @@ class _InfoCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
-        children: [
-          Icon(
-            icon,
-            color: AppColors.primary,
-            size: 22,
-          ),
+        children: <Widget>[
+          Icon(icon, color: AppColors.primary, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
-                fontSize: 15,
-                color: AppColors.black,
-              ),
+              style: const TextStyle(fontSize: 14, color: AppColors.black),
             ),
           ),
         ],
