@@ -6,12 +6,16 @@ class AdminTopBar extends StatelessWidget {
   final String title;
   final VoidCallback? onMenuPressed;
   final VoidCallback? onProfilePressed;
+  final VoidCallback? onNotificationsPressed;
+  final int unreadNotificationsCount;
 
   const AdminTopBar({
     super.key,
     required this.title,
     this.onMenuPressed,
     this.onProfilePressed,
+    this.onNotificationsPressed,
+    this.unreadNotificationsCount = 0,
   });
 
   @override
@@ -102,18 +106,25 @@ class AdminTopBar extends StatelessWidget {
                 const SizedBox(width: 12),
 
                 IconButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('لا توجد إشعارات جديدة'),
-                      ),
-                    );
-                  },
+                  onPressed: onNotificationsPressed ??
+                      () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('لا توجد إشعارات جديدة'),
+                          ),
+                        );
+                      },
                   tooltip: 'الإشعارات',
-                  icon: const Icon(
-                    Icons.notifications_none_rounded,
-                    color: AppColors.black,
-                    size: 25,
+                  icon: Badge.count(
+                    count: unreadNotificationsCount,
+                    isLabelVisible: unreadNotificationsCount > 0,
+                    backgroundColor: AppColors.error,
+                    textColor: AppColors.white,
+                    child: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: AppColors.black,
+                      size: 25,
+                    ),
                   ),
                 ),
 

@@ -23,6 +23,7 @@ class AdminSidebar extends StatelessWidget {
     {'title': 'الناشرون', 'icon': Icons.business_rounded},
     {'title': 'المستخدمون', 'icon': Icons.people_alt_rounded},
     {'title': 'التقارير', 'icon': Icons.bar_chart_rounded},
+    {'title': 'الإشعارات', 'icon': Icons.notifications_rounded},
     {'title': 'الإعدادات', 'icon': Icons.settings_rounded},
   ];
 

@@ -15,6 +15,8 @@ import '../../reservations/screens/admin_reservations_screen.dart';
 import '../../publishers/screens/admin_publishers_screen.dart';
 import '../../users/screens/admin_users_screen.dart';
 import '../../reports/screens/admin_reports_screen.dart';
+import '../../notifications/data/notifications_store.dart';
+import '../../notifications/screens/admin_notifications_screen.dart';
 import '../../settings/screens/admin_settings_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -27,8 +29,12 @@ class AdminDashboardScreen extends StatefulWidget {
 
 class _AdminDashboardScreenState
     extends State<AdminDashboardScreen> {
+  static const int notificationsIndex = 6;
+
   int selectedIndex = 0;
   bool showProfile = false;
+
+  final NotificationsStore notificationsStore = NotificationsStore.instance;
 
   final List<String> pageTitles = const [
     'الرئيسية',
@@ -37,6 +43,7 @@ class _AdminDashboardScreenState
     'الناشرون',
     'المستخدمون',
     'التقارير',
+    'الإشعارات',
     'الإعدادات',
   ];
 
@@ -44,12 +51,32 @@ class _AdminDashboardScreenState
   void initState() {
     super.initState();
 
+    notificationsStore.addListener(_onNotificationsChanged);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
       if (!AuthSession.isLoggedIn) {
         _logout();
       }
+    });
+  }
+
+  @override
+  void dispose() {
+    notificationsStore.removeListener(_onNotificationsChanged);
+    super.dispose();
+  }
+
+  void _onNotificationsChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _openNotifications() {
+    setState(() {
+      selectedIndex = notificationsIndex;
+      showProfile = false;
     });
   }
 
@@ -122,6 +149,9 @@ class _AdminDashboardScreenState
         return const AdminReportsScreen();
 
       case 6:
+        return const AdminNotificationsScreen();
+
+      case 7:
         return const AdminSettingsScreen();
 
       default:
@@ -175,6 +205,11 @@ class _AdminDashboardScreenState
                             },
 
                             onProfilePressed: _openProfile,
+
+                            onNotificationsPressed: _openNotifications,
+
+                            unreadNotificationsCount:
+                                notificationsStore.unreadCount,
                           );
                         },
                       ),
