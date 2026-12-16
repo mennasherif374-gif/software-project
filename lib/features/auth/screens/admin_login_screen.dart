@@ -1,5 +1,8 @@
 
 import 'package:flutter/material.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/auth_service.dart';
+import '../../../core/network/realtime_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../dashboard/screens/admin_dashboard_screen.dart';
 import 'forgot_password_screen.dart';
@@ -19,6 +22,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
   bool _obscurePassword = true;
   bool _rememberMe = false;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -27,16 +31,39 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     super.dispose();
   }
 
-  void _login() {
+  /// تسجيل الدخول الحقيقي: بيتبعت للسيرفر ويرجّع JWT،
+  /// والتوكن بيتحفظ في Hive عشان المستخدم ما يسجّلش دخول كل مرة.
+  Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
-    AuthSession.isLoggedIn = true;
-    // تسجيل دخول تجريبي لحين ربط واجهة الـ API.
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const AdminDashboardScreen(),
-      ),
-    );
+    setState(() => _loading = true);
+
+    try {
+      await AuthService.instance.login(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+
+      // قناة التحديث اللحظي بتفتح بالتوكن الجديد.
+      RealtimeService.instance.connect(AuthService.instance.token!);
+
+      AuthSession.isLoggedIn = true;
+
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const AdminDashboardScreen(),
+        ),
+      );
+    } on ApiException catch (e) {
+      // رسالة السيرفر العربي جاهزة للعرض (باسورد غلط، محاولات كتير...).
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   void _showForgotPassword() {
@@ -213,7 +240,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         SizedBox(
                           height: 52,
                           child: ElevatedButton(
-                            onPressed: _login,
+                            onPressed: _loading ? null : _login,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
                               foregroundColor: AppColors.white,
@@ -222,13 +249,22 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            child: const Text(
-                              'تسجيل الدخول',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                            child: _loading
+                                ? const SizedBox(
+                                    height: 22,
+                                    width: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.4,
+                                      color: AppColors.white,
+                                    ),
+                                  )
+                                : const Text(
+                                    'تسجيل الدخول',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                           ),
                         ),
                         const SizedBox(height: 24),

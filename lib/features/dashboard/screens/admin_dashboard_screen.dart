@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/network/auth_service.dart';
+import '../../../core/network/realtime_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/admin_sidebar.dart';
 import '../../../core/widgets/admin_top_bar.dart';
@@ -82,6 +84,9 @@ class _AdminDashboardScreenState
 
   void _logout() {
     AuthSession.isLoggedIn = false;
+    // نقفل قناة الـ WebSocket ونمسح التوكن المحفوظ من الجهاز.
+    RealtimeService.instance.disconnect();
+    AuthService.instance.logout();
 
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(

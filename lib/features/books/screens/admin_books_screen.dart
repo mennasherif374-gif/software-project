@@ -1,5 +1,10 @@
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/auth_service.dart';
+import '../../../core/network/realtime_service.dart';
 import '../../../core/theme/app_colors.dart';
 
 class AdminBooksScreen extends StatefulWidget {
@@ -12,6 +17,9 @@ class AdminBooksScreen extends StatefulWidget {
 class _AdminBooksScreenState extends State<AdminBooksScreen> {
   final TextEditingController searchController = TextEditingController();
 
+  /// الليستة دي هي نفسها اللي الواجهة بترسمها.
+  /// في الأول فيها بيانات ثابتة (mock) عشان الشاشة تفضل شغالة لو
+  /// السيرفر مش متاح، وأول ما السيرفر يرد بتتبدّل ببياناته الحقيقية.
   final List<Map<String, dynamic>> books = [
     {
       'title': 'أرض زيكولا',
@@ -39,10 +47,94 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
     },
   ];
 
+  /// ستريم تحديث الكمية اللحظي (Socket.IO).
+  StreamSubscription<BookQuantityEvent>? _quantitySub;
+  StreamSubscription<bool>? _connectionSub;
+
+  /// true لما الكتب اللي على الشاشة تبقى جاية من السيرفر مش من الـ mock.
+  bool _fromServer = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBooksFromServer();
+    _listenToQuantity();
+  }
+
   @override
   void dispose() {
+    _quantitySub?.cancel();
+    _connectionSub?.cancel();
     searchController.dispose();
     super.dispose();
+  }
+
+  /// بنجيب الكتب مرة واحدة من السيرفر.
+  /// لو السيرفر مش متاح (ApiException) بنسيب البيانات الثابتة زي ما هي.
+  Future<void> _loadBooksFromServer() async {
+    try {
+      final json = await AuthService.instance.api.get('/api/books');
+      final list = (json['books'] as List?) ?? <dynamic>[];
+      final mapped = list.whereType<Map>().map(_bookFromServer).toList();
+
+      if (!mounted || mapped.isEmpty) return;
+
+      setState(() {
+        books
+          ..clear()
+          ..addAll(mapped);
+        _fromServer = true;
+      });
+    } on ApiException {
+      // السيرفر مقفول أو مفيش نت: نكمل بالبيانات الثابتة (fallback).
+    }
+  }
+
+  /// تحويل شكل الكتاب الجاي من السيرفر لنفس شكل الخريطة
+  /// اللي الواجهة القديمة كانت بتستخدمه، مع الكمية.
+  Map<String, dynamic> _bookFromServer(Map<dynamic, dynamic> raw) {
+    final book = Map<String, dynamic>.from(raw);
+    final available = (book['availableQuantity'] as num?)?.toInt() ?? 0;
+
+    return <String, dynamic>{
+      'id': book['id']?.toString(),
+      'title': (book['title'] ?? '').toString(),
+      'author': (book['author'] ?? '').toString(),
+      'publisher': (book['publisher'] ?? '').toString(),
+      'category': (book['category'] ?? '').toString(),
+      'price': book['price'] ?? 0,
+      'available': available > 0,
+      'availableQuantity': available,
+      'totalQuantity': (book['totalQuantity'] as num?)?.toInt() ?? 0,
+    };
+  }
+
+  /// أهم جزء: أول ما السيرفر يبعت book:quantity بنحدّث الرقم
+  /// اللي على الشاشة من غير أي Refresh.
+  void _listenToQuantity() {
+    _quantitySub = RealtimeService.instance.quantityUpdates.listen((event) {
+      if (!mounted) return;
+
+      final index = books.indexWhere((book) => book['id'] == event.bookId);
+      if (index == -1) return;
+
+      setState(() {
+        books[index] = <String, dynamic>{
+          ...books[index],
+          'availableQuantity': event.availableQuantity,
+          'totalQuantity': event.totalQuantity,
+          'available': event.availableQuantity > 0,
+        };
+      });
+    });
+
+    // لو الـ Socket اتصل بعد ما جلب الكتب فشل (السيرفر كان لسه بيقوم)،
+    // بنجرّب نجيب الكتب تاني بدل ما نفضل على البيانات الثابتة.
+    _connectionSub = RealtimeService.instance.connectionChanges.listen((
+      connected,
+    ) {
+      if (connected && mounted && !_fromServer) _loadBooksFromServer();
+    });
   }
 
   List<Map<String, dynamic>> get filteredBooks {
@@ -73,7 +165,8 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
 
     setState(() {
       if (isEditing) {
-        books[index] = result;
+        // الدمج عشان أعمدة الكمية الجاية من السيرفر ما تضيعش بعد التعديل.
+        books[index] = <String, dynamic>{...books[index], ...result};
       } else {
         books.add(result);
       }
@@ -172,7 +265,21 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
     );
   }
 
-  Widget _buildStatus(bool available) {
+  Widget _buildStatus(
+    bool available, {
+    int? availableQuantity,
+    int? totalQuantity,
+  }) {
+    // لو الكمية جاية من السيرفر بنعرضها، ولو البيانات ثابتة بنعرض زي الأول.
+    final String label;
+    if (availableQuantity != null && totalQuantity != null) {
+      label = available
+          ? 'متاح $availableQuantity من $totalQuantity'
+          : 'غير متاح (0 من $totalQuantity)';
+    } else {
+      label = available ? 'متاح' : 'غير متاح';
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: 12,
@@ -185,7 +292,7 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        available ? 'متاح' : 'غير متاح',
+        label,
         style: TextStyle(
           color: available ? Colors.green : Colors.red,
           fontWeight: FontWeight.bold,
@@ -347,6 +454,10 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
                                       DataCell(
                                         _buildStatus(
                                           book['available'] as bool,
+                                          availableQuantity:
+                                              book['availableQuantity'] as int?,
+                                          totalQuantity:
+                                              book['totalQuantity'] as int?,
                                         ),
                                       ),
                                       DataCell(
