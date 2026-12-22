@@ -43,13 +43,27 @@ class RealtimeService {
       StreamController<BookQuantityEvent>.broadcast();
   final StreamController<bool> _connectionController =
       StreamController<bool>.broadcast();
+  final StreamController<Map<String, dynamic>> _reservationController =
+      StreamController<Map<String, dynamic>>.broadcast();
 
   Stream<BookQuantityEvent> get quantityUpdates => _quantities.stream;
 
   Stream<bool> get connectionChanges => _connectionController.stream;
 
-  bool get isConnected =>
-      _hub?.hubConnectionState == HubConnectionState.Connected;
+  /// أي حجز اتغير (اتعمل / اتلغى / اتسلّم / انتهى).
+  ///
+  /// ملاحظة مهمة عن سيرفر C# (Daleel.Api):
+  /// - الإلغاء بيبعت حدث `reservation:cancelled`، والتسليم `reservation:collected`.
+  /// - لكن إنشاء الحجز مبعتش حدث حجز خالص، بيبعت `book:quantity` ومعاه
+  ///   reason = "reservation" و reservationId = كود الحجز.
+  /// عشان كده الستريم ده بيتغذى من الاتنين: أحداث الحجز اللي السيرفر بيبعتها،
+  /// وأحداث الكمية اللي معناها إن حجز حصل (reservation / cancel / expire).
+  Stream<Map<String, dynamic>> get reservationEvents =>
+      _reservationController.stream;
+
+  // ملاحظة: الـ getter العام في signalr_netcore اسمه state (بيرجّع
+  // HubConnectionState?), مش hubConnectionState.
+  bool get isConnected => _hub?.state == HubConnectionState.Connected;
 
   void connect(String token) {
     unawaited(_connect(token));
@@ -78,6 +92,30 @@ class RealtimeService {
     hub.on('book:quantity', _onBookQuantity);
     hub.on('books:snapshot', _onBooksSnapshot);
 
+    // أحداث الحجز اللي سيرفر C# بيبعتها فعلاً.
+    hub.on(
+      'reservation:cancelled',
+      (List<Object?>? arguments) =>
+          _onReservationEvent('reservation:cancelled', arguments),
+    );
+    hub.on(
+      'reservation:collected',
+      (List<Object?>? arguments) =>
+          _onReservationEvent('reservation:collected', arguments),
+    );
+    // مش موجودين في السيرفر دلوقتي، بس مسجلين عشان لو اتضافوا يشتغلوا
+    // من غير أي تعديل في التطبيق.
+    hub.on(
+      'reservation:created',
+      (List<Object?>? arguments) =>
+          _onReservationEvent('reservation:created', arguments),
+    );
+    hub.on(
+      'reservation:expired',
+      (List<Object?>? arguments) =>
+          _onReservationEvent('reservation:expired', arguments),
+    );
+
     hub.onclose(({Exception? error}) {
       _emitConnection(false);
     });
@@ -104,11 +142,16 @@ class RealtimeService {
     if (arguments == null || arguments.isEmpty) return;
 
     final dynamic data = arguments.first;
-    if (data is Map) {
-      _quantities.add(
-        BookQuantityEvent.fromJson(Map<String, dynamic>.from(data)),
-      );
-    }
+    if (data is! Map) return;
+
+    final BookQuantityEvent event = BookQuantityEvent.fromJson(
+      Map<String, dynamic>.from(data),
+    );
+
+    _quantities.add(event);
+
+    // السيرفر مبعتش حدث حجز، فبنستنتج إن حجز حصل من سبب تغيّر الكمية.
+    _emitReservationFromQuantity(event);
   }
 
   void _onBooksSnapshot(List<Object?>? arguments) {
@@ -136,6 +179,40 @@ class RealtimeService {
     }
   }
 
+  void _onReservationEvent(String name, List<Object?>? arguments) {
+    final Map<String, dynamic> event = <String, dynamic>{'event': name};
+
+    if (arguments != null && arguments.isNotEmpty) {
+      final dynamic data = arguments.first;
+      if (data is Map) {
+        event.addAll(Map<String, dynamic>.from(data));
+        event['event'] = name;
+      }
+    }
+
+    if (!_reservationController.isClosed) {
+      _reservationController.add(event);
+    }
+  }
+
+  void _emitReservationFromQuantity(BookQuantityEvent event) {
+    const Set<String> reservationReasons = <String>{
+      'reservation',
+      'cancel',
+      'expire',
+    };
+
+    if (!reservationReasons.contains(event.reason)) return;
+    if (_reservationController.isClosed) return;
+
+    _reservationController.add(<String, dynamic>{
+      'event': 'book:quantity',
+      'reason': event.reason,
+      'reservationId': event.reservationId,
+      'bookId': event.bookId,
+    });
+  }
+
   void _emitConnection(bool connected) {
     if (!_connectionController.isClosed) {
       _connectionController.add(connected);
@@ -161,5 +238,6 @@ class RealtimeService {
     unawaited(_stopHub());
     _quantities.close();
     _connectionController.close();
+    _reservationController.close();
   }
 }
