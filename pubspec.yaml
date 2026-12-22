@@ -35,10 +35,12 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
 
-  # ===== طبقة الشبكة (daleel-network) =====
+  # ===== طبقة الشبكة (Daleel.Api) =====
   # طلبات الـ REST (api_client.dart)
   http: ^1.7.0
-  # SignalR for live quantity updates (realtime_service.dart)
+  # التحديث اللحظي في realtime_service.dart. السيرفر بقى ASP.NET Core
+  # (Daleel.Api) وبيفتح hub على /hubs/realtime، فالمكتبة اللي محتاجينها
+  # هي عميل SignalR بتاع ASP.NET Core.
   signalr_netcore: ^1.4.4
   # تخزين محلي لطابور الأوفلاين (offline_queue.dart)
   hive: ^2.2.3
