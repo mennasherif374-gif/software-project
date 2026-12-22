@@ -74,9 +74,14 @@ class AuthService {
 
   /// بتسجّل الدخول وبتحفظ التوكن على الجهاز عشان
   /// المستخدم ما يسجّلش دخول كل مرة يفتح التطبيق.
+  ///
+  /// [تعديل] persist: بقى ليها معنى. لو false (يعني "تذكرني" مش متعلمة)
+  /// التوكن بيفضل في الذاكرة بس ومش بيتحفظ على الجهاز، فأول ما التطبيق
+  /// يقفل ويفتح تاني هيطلب دخول. قبل كده كان بيتحفظ دايمًا.
   Future<AdminUser> login({
     required String email,
     required String password,
+    bool persist = true,
   }) async {
     await init();
 
@@ -95,11 +100,17 @@ class AuthService {
       _admin = AdminUser.fromJson(Map<String, dynamic>.from(adminJson));
     }
 
-    await _box!.put(_tokenKey, _token);
-    if (_admin != null) {
-      await _box!.put(_adminKey, _admin!.toJson());
+    // [تعديل] حماية من كراش null لو السيرفر رجّع توكن من غير بيانات الأدمن.
+    final admin = _admin;
+    if (admin == null) {
+      throw ApiException(500, 'NO_ADMIN', 'السيرفر مرجّعش بيانات الأدمن');
     }
-    return _admin!;
+
+    if (persist) {
+      await _box!.put(_tokenKey, _token);
+      await _box!.put(_adminKey, admin.toJson());
+    }
+    return admin;
   }
 
   Future<void> logout() async {
