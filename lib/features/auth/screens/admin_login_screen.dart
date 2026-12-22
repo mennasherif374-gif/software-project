@@ -21,7 +21,11 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
-  bool _rememberMe = false;
+
+  /// [تعديل] "تذكرني" بقت مربوطة بالتوكن فعلًا: لو متعلمة التوكن بيتحفظ
+  /// على الجهاز، ولو مش متعلمة بيتحفظ في الذاكرة بس.
+  /// خليتها true افتراضيًا عشان الديمو يفضل فاتح بعد ما التطبيق يقفل.
+  bool _rememberMe = true;
   bool _loading = false;
 
   @override
@@ -41,6 +45,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       await AuthService.instance.login(
         email: _emailController.text,
         password: _passwordController.text,
+        // [تعديل] القيمة اللي المستخدم اختارها هي اللي بتحدد الحفظ.
+        persist: _rememberMe,
       );
 
       // قناة التحديث اللحظي بتفتح بالتوكن الجديد.
@@ -60,6 +66,15 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message)),
+      );
+    } catch (error) {
+      // [إضافة] أي خطأ مش متوقع (مش من الشبكة) ما يخليش الزرار يفضل لابس
+      // ولا التطبيق يقع من غير رسالة.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('حصل خطأ غير متوقع، جرّبي تاني'),
+        ),
       );
     } finally {
       if (mounted) setState(() => _loading = false);
