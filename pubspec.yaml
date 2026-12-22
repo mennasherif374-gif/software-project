@@ -38,8 +38,9 @@ dependencies:
   # ===== طبقة الشبكة (daleel-network) =====
   # طلبات الـ REST (api_client.dart)
   http: ^1.7.0
-  # SignalR for live quantity updates (realtime_service.dart)
-  signalr_netcore: ^1.4.4
+  # [تعديل] Socket.IO هو اللي مستخدم فعلًا في realtime_service.dart
+  # (السيرفر بيبعت book:quantity عن طريق socket.io، مش SignalR).
+  socket_io_client: ^3.1.6
   # تخزين محلي لطابور الأوفلاين (offline_queue.dart)
   hive: ^2.2.3
   hive_flutter: ^1.1.0
