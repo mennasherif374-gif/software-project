@@ -46,3 +46,15 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# .NET
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+
+# Local environment / secrets
+.env
+.env.*
+!.env.example
+appsettings.Production.json

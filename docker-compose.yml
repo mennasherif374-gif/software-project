@@ -1,0 +1,39 @@
+# Local parity: the same PostgreSQL the deployed API uses.
+#   docker compose up --build     -> API on http://localhost:4000
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: daleel
+      POSTGRES_USER: daleel
+      POSTGRES_PASSWORD: daleel_dev_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - daleel_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U daleel -d daleel"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DB_PROVIDER: postgres
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=daleel;Username=daleel;Password=daleel_dev_password"
+      JWT_KEY: "local-dev-only-jwt-key-0123456789abcdef"
+      QR_SECRET: "local-dev-only-qr-secret-0123456789"
+      SEED_ADMIN_PASSWORD: "Admin@1234"
+      CORS_ORIGINS: "http://localhost:4000"
+    ports:
+      - "4000:8080"
+
+volumes:
+  daleel_pgdata:
