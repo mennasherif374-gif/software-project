@@ -6,16 +6,36 @@ namespace Daleel.Api.Data;
 public static class DbSeeder
 {
     // Runs only when the tables are empty.
-    public static void Seed(DaleelDbContext db, IConfiguration config)
+    public static void Seed(DaleelDbContext db, IConfiguration config, IWebHostEnvironment environment)
     {
         if (!db.Admins.Any())
         {
+            string? password = Environment.GetEnvironmentVariable("SEED_ADMIN_PASSWORD");
+
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                password = config["Seed:AdminPassword"];
+            }
+
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                if (!environment.IsDevelopment())
+                {
+                    // A production database must not be seeded with a password
+                    // that is written down in the repository.
+                    throw new InvalidOperationException(
+                        "SEED_ADMIN_PASSWORD is missing. Set it once so the first admin account gets a real password.");
+                }
+
+                password = "Admin@1234";
+            }
+
             db.Admins.Add(new Admin
             {
                 Name = config["Seed:AdminName"] ?? "Admin",
                 Email = (config["Seed:AdminEmail"] ?? "admin@daleel.app").ToLower(),
                 Role = "admin",
-                PasswordHash = PasswordService.Hash(config["Seed:AdminPassword"] ?? "Admin@1234"),
+                PasswordHash = PasswordService.Hash(password),
                 CreatedAt = DateTime.UtcNow
             });
         }

@@ -22,6 +22,18 @@ public class DaleelDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // The check constraint and the filtered index are written in raw SQL,
+        // so they need the identifier quoting of the provider that is in use.
+        bool isSqlServer = Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
+
+        string availableQuantityCheck = isSqlServer
+            ? "[AvailableQuantity] >= 0 AND [AvailableQuantity] <= [TotalQuantity]"
+            : "\"AvailableQuantity\" >= 0 AND \"AvailableQuantity\" <= \"TotalQuantity\"";
+
+        string clientRequestIdFilter = isSqlServer
+            ? "[ClientRequestId] IS NOT NULL"
+            : "\"ClientRequestId\" IS NOT NULL";
+
         modelBuilder.Entity<Admin>(entity =>
         {
             entity.HasKey(admin => admin.Id);
@@ -48,7 +60,7 @@ public class DaleelDbContext : DbContext
 
             entity.ToTable(table => table.HasCheckConstraint(
                 "CK_Books_AvailableQuantity",
-                "[AvailableQuantity] >= 0 AND [AvailableQuantity] <= [TotalQuantity]"));
+                availableQuantityCheck));
         });
 
         modelBuilder.Entity<Reservation>(entity =>
@@ -69,7 +81,7 @@ public class DaleelDbContext : DbContext
 
             entity.HasIndex(reservation => reservation.ClientRequestId)
                 .IsUnique()
-                .HasFilter("[ClientRequestId] IS NOT NULL");
+                .HasFilter(clientRequestIdFilter);
 
             entity.HasOne(reservation => reservation.Book)
                 .WithMany(book => book.Reservations)
