@@ -1,7 +1,0 @@
-# Only the API is needed inside the image: the Flutter app, the docs and the
-# git history would make the build context huge.
-*
-!Daleel.Api
-!Daleel.Api/**
-Daleel.Api/bin
-Daleel.Api/obj
