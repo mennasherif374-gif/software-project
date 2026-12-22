@@ -1,17 +1,9 @@
-// ============================================================
-//  realtime_service.dart
-//  استقبال تحديث الكمية لحظيًا من غير Refresh.
-//  السيرفر بيبعت event اسمه "book:quantity" كل ما كمية كتاب تتغيّر.
-//  مكان الملف: lib/core/network/realtime_service.dart
-// ============================================================
-
 import 'dart:async';
 
-import 'package:socket_io_client/socket_io_client.dart' as io;
+import 'package:signalr_netcore/signalr_client.dart';
 
 import 'api_client.dart';
 
-/// شكل الحدث اللي جاي من السيرفر.
 class BookQuantityEvent {
   const BookQuantityEvent({
     required this.bookId,
@@ -24,8 +16,6 @@ class BookQuantityEvent {
   final String bookId;
   final int availableQuantity;
   final int totalQuantity;
-
-  /// سبب التغيير: reservation / cancel / expire / collect
   final String reason;
   final String? reservationId;
 
@@ -41,91 +31,135 @@ class BookQuantityEvent {
       );
 }
 
-/// اتصال واحد مشترك في التطبيق كله.
 class RealtimeService {
   RealtimeService._();
 
   static final RealtimeService instance = RealtimeService._();
 
-  io.Socket? _socket;
+  HubConnection? _hub;
+  bool _connecting = false;
 
   final StreamController<BookQuantityEvent> _quantities =
       StreamController<BookQuantityEvent>.broadcast();
-  final StreamController<bool> _connection = StreamController<bool>.broadcast();
+  final StreamController<bool> _connectionController =
+      StreamController<bool>.broadcast();
 
-  // [إضافة] ستريم لأحداث الحجز (إنشاء / إلغاء).
-  // السيرفر بيبعتها أصلًا (reservation:created و reservation:cancelled)
-  // وكان مفيش حاجة في التطبيق بتسمع عليها.
-  final StreamController<Map<String, dynamic>> _reservations =
-      StreamController<Map<String, dynamic>>.broadcast();
-
-  /// الشاشات بتسمع على الستريم ده.
   Stream<BookQuantityEvent> get quantityUpdates => _quantities.stream;
 
-  /// true/false عشان نعرض شريط "متصل / بيحاول يتصل".
-  Stream<bool> get connectionChanges => _connection.stream;
+  Stream<bool> get connectionChanges => _connectionController.stream;
 
-  /// [إضافة] أحداث الحجز، عشان شاشة الحجوزات تحدّث نفسها لوحدها.
-  Stream<Map<String, dynamic>> get reservationEvents => _reservations.stream;
+  bool get isConnected =>
+      _hub?.hubConnectionState == HubConnectionState.Connected;
 
-  bool get isConnected => _socket?.connected ?? false;
-
-  /// بتتصل بالتوكن بتاع الأدمن. الاتصال نفسه محمي:
-  /// لو التوكن مش موجود أو غلط السيرفر بيرفض الاتصال.
   void connect(String token) {
-    if (_socket != null && _socket!.connected) return;
-    if (_socket != null) {
-      _socket!.dispose();
-      _socket = null;
-    }
-
-    final socket = io.io(
-      NetworkConfig.baseUrl,
-      io.OptionBuilder()
-          .setTransports(['websocket'])
-          .setAuth(<String, dynamic>{'token': token})
-          .enableReconnection()
-          .enableForceNew()
-          .build(),
-    );
-
-    socket.onConnect((_) => _connection.add(true));
-    socket.onDisconnect((_) => _connection.add(false));
-    socket.onConnectError((_) => _connection.add(false));
-    socket.onError((_) => _connection.add(false));
-
-    socket.on('book:quantity', (dynamic data) {
-      if (data is Map) {
-        _quantities.add(
-          BookQuantityEvent.fromJson(Map<String, dynamic>.from(data)),
-        );
-      }
-    });
-
-    // [إضافة] نفس الاتصال بيستقبل أحداث الحجز كمان.
-    socket.on('reservation:created', _pushReservation);
-    socket.on('reservation:cancelled', _pushReservation);
-
-    _socket = socket;
+    unawaited(_connect(token));
   }
 
-  void _pushReservation(dynamic data) {
-    if (data is Map) {
-      _reservations.add(Map<String, dynamic>.from(data));
+  Future<void> _connect(String token) async {
+    if (_connecting || isConnected) return;
+
+    await _stopHub();
+
+    _connecting = true;
+
+    final String url = '${NetworkConfig.baseUrl}/hubs/realtime';
+
+    final HttpConnectionOptions options = HttpConnectionOptions(
+      accessTokenFactory: () async => token,
+      transport: HttpTransportType.WebSockets,
+      skipNegotiation: true,
+    );
+
+    final HubConnection hub = HubConnectionBuilder()
+        .withUrl(url, options: options)
+        .withAutomaticReconnect()
+        .build();
+
+    hub.on('book:quantity', _onBookQuantity);
+    hub.on('books:snapshot', _onBooksSnapshot);
+
+    hub.onclose(({Exception? error}) {
+      _emitConnection(false);
+    });
+    hub.onreconnecting(({Exception? error}) {
+      _emitConnection(false);
+    });
+    hub.onreconnected(({String? connectionId}) {
+      _emitConnection(true);
+    });
+
+    _hub = hub;
+
+    try {
+      await hub.start();
+      _emitConnection(isConnected);
+    } catch (_) {
+      _emitConnection(false);
+    } finally {
+      _connecting = false;
     }
+  }
+
+  void _onBookQuantity(List<Object?>? arguments) {
+    if (arguments == null || arguments.isEmpty) return;
+
+    final dynamic data = arguments.first;
+    if (data is Map) {
+      _quantities.add(
+        BookQuantityEvent.fromJson(Map<String, dynamic>.from(data)),
+      );
+    }
+  }
+
+  void _onBooksSnapshot(List<Object?>? arguments) {
+    if (arguments == null || arguments.isEmpty) return;
+
+    final dynamic data = arguments.first;
+    if (data is! Map) return;
+
+    final dynamic books = data['books'];
+    if (books is! List) return;
+
+    for (final dynamic item in books) {
+      if (item is! Map) continue;
+
+      final Map<String, dynamic> book = Map<String, dynamic>.from(item);
+
+      _quantities.add(
+        BookQuantityEvent(
+          bookId: (book['id'] ?? '').toString(),
+          availableQuantity: (book['availableQuantity'] as num?)?.toInt() ?? 0,
+          totalQuantity: (book['totalQuantity'] as num?)?.toInt() ?? 0,
+          reason: 'snapshot',
+        ),
+      );
+    }
+  }
+
+  void _emitConnection(bool connected) {
+    if (!_connectionController.isClosed) {
+      _connectionController.add(connected);
+    }
+  }
+
+  Future<void> _stopHub() async {
+    final HubConnection? hub = _hub;
+    _hub = null;
+    if (hub == null) return;
+
+    try {
+      await hub.stop();
+    } catch (_) {}
   }
 
   void disconnect() {
-    _socket?.dispose();
-    _socket = null;
-    _connection.add(false);
+    unawaited(_stopHub());
+    _emitConnection(false);
   }
 
-  /// لازم تتنادى مرة واحدة وقت إغلاق التطبيق.
   void dispose() {
-    disconnect();
+    unawaited(_stopHub());
     _quantities.close();
-    _connection.close();
-    _reservations.close();
+    _connectionController.close();
   }
 }
