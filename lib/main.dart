@@ -7,6 +7,8 @@ import 'core/network/offline_queue.dart';
 import 'core/network/realtime_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/screens/admin_login_screen.dart';
+import 'features/auth/screens/auth_session.dart';
+import 'features/dashboard/screens/admin_dashboard_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,9 +22,15 @@ Future<void> main() async {
   // طابور الحجوزات اللي مستنية النت (offline_queue).
   await OfflineQueue.instance.init(AuthService.instance.api);
 
-  // لو فيه توكن محفوظ، نفتح قناة التحديث اللحظي على طول.
+  // [تعديل] لو فيه توكن محفوظ: بنتأكد منه من السيرفر الأول.
+  // قبل كده التطبيق كان بيوصل الـ socket ويفضل واقف على شاشة اللوجين
+  // حتى لو التوكن لسه شغال، فـ "تذكرني" مكانت بتعمل حاجة.
   if (AuthService.instance.isLoggedIn) {
-    RealtimeService.instance.connect(AuthService.instance.token!);
+    final valid = await AuthService.instance.verifyToken();
+    if (valid) {
+      AuthSession.isLoggedIn = true;
+      RealtimeService.instance.connect(AuthService.instance.token!);
+    }
   }
 
   runApp(const AdminDaleelApp());
@@ -43,7 +51,10 @@ class AdminDaleelApp extends StatelessWidget {
           child: child!,
         );
       },
-      home: const AdminLoginScreen(),
+      // [تعديل] لو التوكن لسه سليم، التطبيق بيفتح على الداشبورد على طول.
+      home: AuthSession.isLoggedIn
+          ? const AdminDashboardScreen()
+          : const AdminLoginScreen(),
     );
   }
 }
