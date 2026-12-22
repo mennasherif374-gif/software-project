@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+
+import '../../../core/network/auth_service.dart';
 import '../../../core/theme/app_colors.dart';
 
 class AdminProfileScreen extends StatefulWidget {
@@ -13,20 +15,26 @@ class AdminProfileScreen extends StatefulWidget {
 class _AdminProfileScreenState extends State<AdminProfileScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final nameController =
-  TextEditingController(text: 'مدير النظام');
+  // [تعديل] الاسم والإيميل بقوا من بيانات الأدمن اللي راجعة من السيرفر
+  // (/api/auth/me وقت الدخول) بدل نص مكتوب في الكود.
+  // لو مش موجودين (مثلاً السيرفر مردّش بيانات) بنرجع للقيمة القديمة.
+  static String get _adminName =>
+      AuthService.instance.admin?.name ?? 'مدير النظام';
 
-  final emailController =
-  TextEditingController(text: 'admin@daleel.com');
+  static String get _adminEmail =>
+      AuthService.instance.admin?.email ?? 'admin@daleel.app';
 
-  final phoneController =
-  TextEditingController(text: '01000000000');
+  final nameController = TextEditingController(text: _adminName);
+
+  final emailController = TextEditingController(text: _adminEmail);
+
+  final phoneController = TextEditingController(text: '01000000000');
 
   bool isEditing = false;
 
   // القيم المحفوظة، بنرجعلها لما المستخدم يلغي التعديل
-  String savedName = 'مدير النظام';
-  String savedEmail = 'admin@daleel.com';
+  String savedName = _adminName;
+  String savedEmail = _adminEmail;
   String savedPhone = '01000000000';
 
   @override
@@ -47,9 +55,11 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
       isEditing = false;
     });
 
+    // [تعديل] السيرفر مفيهوش endpoint لتعديل بيانات الأدمن،
+    // فالرسالة بقت تقول إن الحفظ على الشاشة بس.
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('تم حفظ البيانات محليًا بنجاح'),
+        content: Text('اتحفظ على الشاشة بس — السيرفر مفيهوش endpoint للتعديل'),
       ),
     );
   }
@@ -561,4 +571,3 @@ class _AdminChangePasswordDialogState
     );
   }
 }
-
