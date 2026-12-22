@@ -53,11 +53,20 @@ class RealtimeService {
       StreamController<BookQuantityEvent>.broadcast();
   final StreamController<bool> _connection = StreamController<bool>.broadcast();
 
+  // [إضافة] ستريم لأحداث الحجز (إنشاء / إلغاء).
+  // السيرفر بيبعتها أصلًا (reservation:created و reservation:cancelled)
+  // وكان مفيش حاجة في التطبيق بتسمع عليها.
+  final StreamController<Map<String, dynamic>> _reservations =
+      StreamController<Map<String, dynamic>>.broadcast();
+
   /// الشاشات بتسمع على الستريم ده.
   Stream<BookQuantityEvent> get quantityUpdates => _quantities.stream;
 
   /// true/false عشان نعرض شريط "متصل / بيحاول يتصل".
   Stream<bool> get connectionChanges => _connection.stream;
+
+  /// [إضافة] أحداث الحجز، عشان شاشة الحجوزات تحدّث نفسها لوحدها.
+  Stream<Map<String, dynamic>> get reservationEvents => _reservations.stream;
 
   bool get isConnected => _socket?.connected ?? false;
 
@@ -93,7 +102,17 @@ class RealtimeService {
       }
     });
 
+    // [إضافة] نفس الاتصال بيستقبل أحداث الحجز كمان.
+    socket.on('reservation:created', _pushReservation);
+    socket.on('reservation:cancelled', _pushReservation);
+
     _socket = socket;
+  }
+
+  void _pushReservation(dynamic data) {
+    if (data is Map) {
+      _reservations.add(Map<String, dynamic>.from(data));
+    }
   }
 
   void disconnect() {
@@ -107,5 +126,6 @@ class RealtimeService {
     disconnect();
     _quantities.close();
     _connection.close();
+    _reservations.close();
   }
 }
