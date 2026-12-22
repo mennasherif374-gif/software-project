@@ -54,6 +54,10 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
   /// true لما الكتب اللي على الشاشة تبقى جاية من السيرفر مش من الـ mock.
   bool _fromServer = false;
 
+  /// [إضافة] true لما نكون بنعرض البيانات الثابتة لأن السيرفر مش متاح،
+  /// عشان نعرض بانر يقول للمستخدم إن اللي شايفه مش من السيرفر.
+  bool _usingFallback = false;
+
   @override
   void initState() {
     super.initState();
@@ -84,9 +88,12 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
           ..clear()
           ..addAll(mapped);
         _fromServer = true;
+        _usingFallback = false;
       });
     } on ApiException {
       // السيرفر مقفول أو مفيش نت: نكمل بالبيانات الثابتة (fallback).
+      // [تعديل] بس المرة دي بنقول للمستخدم إنه شايف بيانات ثابتة.
+      if (mounted) setState(() => _usingFallback = true);
     }
   }
 
@@ -172,15 +179,18 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
       }
     });
 
+    // [تعديل] السيرفر مفيهوش endpoint لإضافة أو تعديل كتاب،
+    // فالتغيير ده محلي في الشاشة بس وبيروح مع أول إعادة تحميل.
+    // الرسالة بقت تقول ده صريح بدل ما توهم المستخدم إنه اتحفظ.
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           isEditing
-              ? 'تم تعديل بيانات الكتاب'
-              : 'تمت إضافة الكتاب بنجاح',
+              ? 'اتعدل على الشاشة بس — السيرفر مفيهوش endpoint للتعديل'
+              : 'اتضاف على الشاشة بس — السيرفر مفيهوش endpoint للإضافة',
           textAlign: TextAlign.center,
         ),
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.gold,
       ),
     );
   }
@@ -206,10 +216,11 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
 
               Navigator.pop(dialogContext);
 
+              // [تعديل] الحذف محلي برضه، ومفيش endpoint للسيرفر.
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text(
-                    'تم حذف الكتاب بنجاح',
+                    'اتحذف من الشاشة بس — السيرفر مفيهوش endpoint للحذف',
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -361,6 +372,43 @@ class _AdminBooksScreenState extends State<AdminBooksScreen> {
                     ),
                   ),
                 ),
+
+                // [إضافة] بانر واضح لما البيانات المعروضة تكون ثابتة.
+                if (_usingFallback) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.lightGold,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.gold),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.cloud_off_rounded,
+                          color: AppColors.gold,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Text(
+                            'السيرفر مش متاح — اللي ظاهر دي بيانات ثابتة مش من السيرفر.',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _loadBooksFromServer,
+                          child: const Text('تحديث'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
 
                 const SizedBox(height: 18),
 
